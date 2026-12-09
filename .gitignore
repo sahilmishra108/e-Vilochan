@@ -30,3 +30,7 @@ api-keys.txt
 *.njsproj
 *.sln
 *.sw?
+
+# Database dumps
+*_backup.sql
+*.dump

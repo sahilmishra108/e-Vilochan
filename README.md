@@ -13,15 +13,64 @@ A comprehensive telemedicine platform for real-time patient vital signs monitori
 - **Data Export**: Export monitoring data to CSV for further analysis.
 - **Responsive Design**: Works seamlessly across desktop and mobile devices.
 
-## 📚 Documentation
+## 🛠️ Tech Stack
 
-We have detailed documentation available for different aspects of the project:
+| Layer | Technology |
+| --- | --- |
+| Frontend | React (Vite), TypeScript, Tailwind CSS, shadcn/ui |
+| Backend | Node.js, Express, Socket.io |
+| Database | MySQL |
+| AI & OCR | Qwen2.5-VL (Hugging Face), Gemini, Groq, Tesseract.js |
 
-*   **[System Architecture](docs/system_architecture.md)**: High-level overview, technology stack, and component diagrams.
-*   **[API Documentation](docs/api_documentation.md)**: Detailed API reference for all endpoints.
-*   **[Database Schema](docs/database_schema.md)**: ER diagrams and table structure.
-*   **[User Manual](docs/user_manual.md)**: Guide for Doctors, Staff, and Admins on how to use the dashboard and monitoring tools.
-*   **[Developer Guide](docs/developer_guide.md)**: Setup instructions, folder structure, and development workflow.
+## 🚀 Getting Started
+
+Requires Node.js 18+ and MySQL.
+
+```bash
+git clone https://github.com/sahilmishra108/e-Vilochan.git
+cd e-Vilochan
+npm install
+cd server && npm install && cd ..
+```
+
+Create the database from [`server/schema.sql`](server/schema.sql), then add `server/.env`:
+
+```env
+PORT=4000
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=...
+DB_PASSWORD=...
+DB_NAME=...
+JWT_SECRET=...
+HF_ACCESS_TOKEN=...
+GEMINI_API_KEY=...
+GROQ_API_KEY=...
+EMAIL_USER=...
+EMAIL_PASS=...
+DOCTOR_EMAIL=...
+```
+
+and a `.env` in the project root:
+
+```env
+VITE_API_BASE_URL=http://localhost:4000
+```
+
+Start the frontend (port 8080) and backend (port 4000) together:
+
+```bash
+npm run dev
+```
+
+## 📁 Project Structure
+
+| Path | Purpose |
+| --- | --- |
+| `src/` | React frontend: dashboards, monitoring and patient records |
+| `server/` | Express API, Socket.io events, OCR and AI analysis |
+| `server/schema.sql` | MySQL schema |
+| `scripts/` | Development helpers |
 
 ##  Security & Privacy
 
@@ -38,4 +87,4 @@ We have detailed documentation available for different aspects of the project:
 
 ##  License
 
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](LICENSE).
