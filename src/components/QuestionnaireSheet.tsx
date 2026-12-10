@@ -138,8 +138,8 @@ export const QuestionnaireView = ({ patientId, patientName }: { patientId: strin
     };
 
     return (
-        <div className="flex flex-col h-full bg-white/40 backdrop-blur-xl rounded-[2rem] border border-white/20 shadow-2xl overflow-hidden">
-            <div className="p-8 border-b border-slate-100 bg-gradient-to-br from-blue-50 to-white relative overflow-hidden">
+        <div className="flex flex-col h-full bg-white/40 backdrop-blur-xl rounded-xl border border-white/20 shadow-md overflow-hidden">
+            <div className="p-8 border-b border-slate-100 bg-blue-50 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full -mr-16 -mt-16 blur-3xl" />
                 <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="space-y-1.5">
@@ -147,7 +147,7 @@ export const QuestionnaireView = ({ patientId, patientName }: { patientId: strin
                             <HelpCircle className="w-3.5 h-3.5 text-blue-600" />
                             <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Clinical Questionnaire</span>
                         </div>
-                        <h2 className="text-2xl font-black tracking-tight text-slate-900 leading-none">
+                        <h2 className="text-2xl font-bold tracking-tight text-slate-900 leading-none">
                             Patient Q&A
                         </h2>
                         <p className="text-sm text-slate-500 font-medium">
@@ -190,7 +190,7 @@ export const QuestionnaireView = ({ patientId, patientName }: { patientId: strin
                             </div>
                             <div className="flex justify-end gap-3">
                                 <Button type="button" variant="outline" onClick={resetForm} className="rounded-full px-6 font-bold">Cancel</Button>
-                                <Button type="submit" className="bg-slate-900 hover:bg-slate-800 text-white font-bold h-11 px-8 rounded-full shadow-lg active:scale-95">
+                                <Button type="submit" className="bg-slate-900 hover:bg-slate-800 text-white font-bold h-11 px-8 rounded-full shadow-lg">
                                     <Save className="w-4 h-4 mr-2" />
                                     {editingId ? 'Update Entry' : 'Save Question'}
                                 </Button>
@@ -206,7 +206,7 @@ export const QuestionnaireView = ({ patientId, patientName }: { patientId: strin
                         </div>
                     ) : questions.length === 0 ? (
                         <div className="text-center py-24 px-10">
-                            <div className="bg-white/50 shadow-sm border border-slate-100 w-24 h-24 rounded-[2rem] flex items-center justify-center mx-auto mb-6 transform rotate-12 glow-blue">
+                            <div className="bg-white/50 shadow-sm border border-slate-100 w-24 h-24 rounded-xl flex items-center justify-center mx-auto mb-6 transform rotate-12 glow-blue">
                                 <MessageSquare className="w-12 h-12 text-slate-200" />
                             </div>
                             <h3 className="text-slate-900 font-bold text-lg mb-2">No records found</h3>
@@ -226,16 +226,16 @@ export const QuestionnaireView = ({ patientId, patientName }: { patientId: strin
                             {isDoctor && !isAdding && (
                                 <button
                                     onClick={() => setIsAdding(true)}
-                                    className="w-full h-16 border-2 border-dashed border-slate-200 rounded-2xl flex items-center justify-center gap-4 hover:border-blue-500 hover:bg-blue-50/50 transition-all group"
+                                    className="w-full h-16 border-2 border-dashed border-slate-200 rounded-lg flex items-center justify-center gap-4 hover:border-blue-500 hover:bg-blue-50/50 transition-all group"
                                 >
                                     <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
                                         <Plus className="w-4 h-4 text-slate-400 group-hover:text-blue-600" />
                                     </div>
-                                    <span className="text-xs font-black uppercase tracking-widest text-slate-400 group-hover:text-blue-700">Add New clinical Question</span>
+                                    <span className="text-xs font-bold uppercase tracking-widest text-slate-400 group-hover:text-blue-700">Add New clinical Question</span>
                                 </button>
                             )}
                             {questions.map((q) => (
-                                <div key={q.questionnaire_id} className="group relative bg-white border border-slate-100 rounded-[2rem] p-6 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 hover:border-blue-200/50 transition-all duration-300">
+                                <div key={q.questionnaire_id} className="group relative bg-white border border-slate-100 rounded-xl p-6 shadow-sm hover:shadow-sm hover:border-blue-200/50 transition-all duration-300">
                                     <div className="flex items-start justify-between mb-4">
                                         <div className="flex-1 space-y-4">
                                             <div className="flex items-center gap-2">
@@ -248,14 +248,14 @@ export const QuestionnaireView = ({ patientId, patientName }: { patientId: strin
                                             </div>
 
                                             {q.answer ? (
-                                                <div className="bg-emerald-50/50 border border-emerald-100/50 rounded-2xl p-4 flex gap-3">
+                                                <div className="bg-emerald-50/50 border border-emerald-100/50 rounded-lg p-4 flex gap-3">
                                                     <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                                                     <p className="text-sm text-slate-700 font-medium leading-relaxed">
                                                         {q.answer}
                                                     </p>
                                                 </div>
                                             ) : (
-                                                <div className="bg-amber-50/50 border border-amber-100/50 rounded-2xl p-4 flex gap-3">
+                                                <div className="bg-amber-50/50 border border-amber-100/50 rounded-lg p-4 flex gap-3">
                                                     <Clock className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                                                     <p className="text-sm text-amber-700 font-bold italic tracking-tight">
                                                         Awaiting response...
@@ -304,7 +304,7 @@ const QuestionnaireSheet = ({ patientId, patientName, customButton }: Questionna
         <Sheet>
             <SheetTrigger asChild>
                 {customButton ? customButton : (
-                    <Button variant="outline" className="flex items-center gap-2 bg-white/50 backdrop-blur-sm border-slate-200 hover:bg-white hover:border-primary/50 transition-all hover:scale-105 shadow-sm rounded-full px-4 text-slate-700">
+                    <Button variant="outline" className="flex items-center gap-2 bg-white/50 backdrop-blur-sm border-slate-200 hover:bg-white hover:border-primary/50 transition-all shadow-sm rounded-full px-4 text-slate-700">
                         <HelpCircle className="w-4 h-4 text-blue-500" />
                         Questionnaire
                     </Button>

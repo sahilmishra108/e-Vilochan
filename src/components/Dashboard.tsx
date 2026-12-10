@@ -392,15 +392,15 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
       {/* Connect with Patient Button Section Removed - Moved to Sidebar */}
 
       {/* Clinical Command Header */}
-      <div className="relative w-full rounded-[2rem] overflow-hidden shadow-2xl animate-scale-in border border-white/10 bg-slate-900 z-0">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-slate-900 to-blue-500/10 z-0 opacity-50"></div>
+      <div className="relative w-full rounded-xl overflow-hidden shadow-md animate-scale-in border border-white/10 bg-slate-900 z-0">
+        <div className="absolute inset-0 bg-primary/20 z-0 opacity-50"></div>
 
         <div className="relative z-10 p-8 md:p-10 flex flex-col gap-6">
-          <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight leading-tight">
+          <h1 className="text-4xl md:text-5xl font-bold text-white tracking-tight leading-tight">
             {patient ? `${patient.patient_name}'s Dashboard` : 'Patient Console'}
           </h1>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/5 rounded-2xl overflow-hidden border border-white/5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/5 rounded-lg overflow-hidden border border-white/5">
             {[
               { label: 'Patient ID', value: patient ? `#PAT-${patient.patient_id.toString().padStart(4, '0')}` : 'N/A', color: 'text-primary' },
               { label: 'Bed ID', value: patient?.bed_number || 'N/A', color: 'text-white' },
@@ -408,7 +408,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
               { label: 'Diagnosis', value: patient?.diagnosis || 'General Observation', color: 'text-emerald-400' }
             ].map((item, idx) => (
               <div key={idx} className="bg-slate-900/40 backdrop-blur-md p-4 flex flex-col gap-1">
-                <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">{item.label}</span>
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">{item.label}</span>
                 <span className={`text-sm font-bold tracking-wider ${item.color} truncate`}>{item.value}</span>
               </div>
             ))}
@@ -420,19 +420,19 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
       </div>
 
       {/* Date Filter */}
-      <Card className="p-8 bg-white/60 backdrop-blur-md border-white/20 shadow-xl rounded-[2rem]">
+      <Card className="p-8 bg-white/60 backdrop-blur-md border-white/20 shadow-sm rounded-xl">
         <div className="flex items-center gap-4 mb-8">
-          <div className="p-3 bg-primary/10 rounded-2xl text-primary">
+          <div className="p-3 bg-primary/10 rounded-lg text-primary">
             <Filter className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-xl font-black text-slate-900 tracking-tight">Temporal Diagnostics</h2>
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Temporal Diagnostics</h2>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Filter monitoring data by timeline</p>
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block ml-1">
+            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block ml-1">
               Start Record
             </label>
             <Input
@@ -444,7 +444,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
             />
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block ml-1">
+            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block ml-1">
               End Record
             </label>
             <Input
@@ -459,7 +459,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
             <Button
               variant="outline"
               onClick={clearFilters}
-              className="w-full h-11 rounded-xl hover:bg-white uppercase text-[10px] font-black tracking-widest border-white/20"
+              className="w-full h-11 rounded-xl hover:bg-white uppercase text-[10px] font-bold tracking-widest border-white/20"
             >
               Reset Console Filters
             </Button>
@@ -472,7 +472,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
         <div className="flex items-center gap-4">
           <div className="flex h-10 w-1.5 bg-primary rounded-full"></div>
           <div>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight leading-none mb-1">Session Analytics</h2>
+            <h2 className="text-2xl font-bold text-slate-900 tracking-tight leading-none mb-1">Session Analytics</h2>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest opacity-70">Clinical Extreme Tracking</p>
           </div>
         </div>
@@ -492,7 +492,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
         ].map((item, idx) => (
           <Card
             key={idx}
-            className="group relative flex flex-col overflow-hidden rounded-[2rem] border-2 border-slate-100 bg-white shadow-xl transition-all duration-300 hover:border-primary/20 animate-fade-in-up"
+            className="group relative flex flex-col overflow-hidden rounded-xl border-2 border-slate-100 bg-white shadow-sm transition-all duration-300 hover:border-primary/20 animate-fade-in-up"
             style={{ animationDelay: `${idx * 50}ms` }}
           >
             {/* Header Section */}
@@ -502,7 +502,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
                   <item.icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest">{item.label}</h3>
+                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-widest">{item.label}</h3>
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{item.unit}</span>
                 </div>
               </div>
@@ -514,17 +514,17 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
               <div className="p-6 border-r border-slate-50 flex flex-col items-center">
                 <div className="flex items-center gap-1.5 mb-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">MAX</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">MAX</span>
                 </div>
                 <div className="flex flex-col items-center">
                   {item.type === 'single' ? (
-                    <span className={`text-4xl font-mono font-black text-slate-900 tracking-tighter`}>
+                    <span className={`text-4xl font-mono font-bold text-slate-900 tracking-tighter`}>
                       {(item.value as any).max}
                     </span>
                   ) : (
                     <div className="flex items-baseline gap-0.5">
-                      <span className="text-3xl font-mono font-black text-slate-900 tracking-tighter">{(item.value as any).sysMax}</span>
-                      <span className="text-xl font-mono font-black text-slate-300">/</span>
+                      <span className="text-3xl font-mono font-bold text-slate-900 tracking-tighter">{(item.value as any).sysMax}</span>
+                      <span className="text-xl font-mono font-bold text-slate-300">/</span>
                       <span className="text-xl font-mono font-bold text-slate-500 tracking-tighter">{(item.value as any).diaMax}</span>
                     </div>
                   )}
@@ -538,17 +538,17 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
               <div className="p-6 flex flex-col items-center">
                 <div className="flex items-center gap-1.5 mb-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-slate-200"></span>
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">MIN</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">MIN</span>
                 </div>
                 <div className="flex flex-col items-center">
                   {item.type === 'single' ? (
-                    <span className="text-4xl font-mono font-black text-slate-400 tracking-tighter">
+                    <span className="text-4xl font-mono font-bold text-slate-400 tracking-tighter">
                       {(item.value as any).min}
                     </span>
                   ) : (
                     <div className="flex items-baseline gap-0.5">
-                      <span className="text-3xl font-mono font-black text-slate-400 tracking-tighter">{(item.value as any).sysMin}</span>
-                      <span className="text-xl font-mono font-black text-slate-200">/</span>
+                      <span className="text-3xl font-mono font-bold text-slate-400 tracking-tighter">{(item.value as any).sysMin}</span>
+                      <span className="text-xl font-mono font-bold text-slate-200">/</span>
                       <span className="text-xl font-mono font-bold text-slate-300 tracking-tighter">{(item.value as any).diaMin}</span>
                     </div>
                   )}
@@ -568,7 +568,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
           <div className="flex items-center gap-4 mb-4 px-6">
             <div className="flex h-8 w-1.5 bg-indigo-500 rounded-full"></div>
             <div>
-              <h2 className="text-xl font-black text-slate-900 tracking-tight leading-none mb-1">Extended Diagnostics</h2>
+              <h2 className="text-xl font-bold text-slate-900 tracking-tight leading-none mb-1">Extended Diagnostics</h2>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest opacity-70">Dynamically Detected Parameters</p>
             </div>
           </div>
@@ -577,11 +577,11 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
             {Object.entries(vitalsHistory[vitalsHistory.length - 1].additional_data || {}).map(([key, value], idx) => (
               <Card
                 key={`extra-${idx}`}
-                className="group relative flex flex-col overflow-hidden rounded-[1.5rem] border border-indigo-100 bg-white p-4 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-1"
+                className="group relative flex flex-col overflow-hidden rounded-xl border border-indigo-100 bg-white p-4 shadow-sm transition-all duration-300 hover:shadow-md"
               >
                 <div className="flex flex-col items-center">
-                  <h3 className="text-[10px] font-black text-indigo-800 uppercase tracking-[0.1em] text-center mb-1">{key}</h3>
-                  <span className="text-2xl font-black text-slate-800 tracking-tighter leading-none">{String(value)}</span>
+                  <h3 className="text-[10px] font-bold text-indigo-800 uppercase tracking-[0.1em] text-center mb-1">{key}</h3>
+                  <span className="text-2xl font-bold text-slate-800 tracking-tighter leading-none">{String(value)}</span>
                 </div>
               </Card>
             ))}
@@ -591,20 +591,20 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
 
       {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-fade-in-up delay-700">
-        <Card className="p-0 overflow-hidden bg-slate-950 border-slate-800 shadow-2xl rounded-[2rem] border-2 group">
+        <Card className="p-0 overflow-hidden bg-slate-950 border-slate-800 shadow-md rounded-xl border-2 group">
           <div className="bg-slate-900/80 px-8 py-4 border-b border-slate-800 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-black text-slate-200 tracking-tight uppercase">Heart Dynamics</h2>
+              <h2 className="text-lg font-bold text-slate-200 tracking-tight uppercase">Heart Dynamics</h2>
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
                 <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">HR & Pulse Correlation</p>
               </div>
             </div>
             <div className="flex gap-4">
-              <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-rose-500">
+              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-rose-500">
                 <span className="w-2 h-2 rounded-full bg-rose-500"></span> HR
               </span>
-              <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-rose-300/60">
+              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-rose-300/60">
                 <span className="w-2 h-2 rounded-full bg-rose-300/40"></span> Pulse
               </span>
             </div>
@@ -641,16 +641,16 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
           </div>
         </Card>
 
-        <Card className="p-0 overflow-hidden bg-slate-950 border-slate-800 shadow-2xl rounded-[2rem] border-2 group">
+        <Card className="p-0 overflow-hidden bg-slate-950 border-slate-800 shadow-md rounded-xl border-2 group">
           <div className="bg-slate-900/80 px-8 py-4 border-b border-slate-800 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-black text-slate-200 tracking-tight uppercase">Ventilation Index</h2>
+              <h2 className="text-lg font-bold text-slate-200 tracking-tight uppercase">Ventilation Index</h2>
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse"></span>
                 <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">SpO2 Oxygen Saturation</p>
               </div>
             </div>
-            <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-cyan-500">
+            <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-cyan-500">
               <span className="w-2 h-2 rounded-full bg-cyan-500"></span> SpO2
             </span>
           </div>
@@ -687,10 +687,10 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
       </div>
 
       {/* Real-Time Monitoring Data Table */}
-      <Card className="p-8 bg-white/60 backdrop-blur-md border-white/20 shadow-xl rounded-[2rem] overflow-hidden animate-fade-in-up delay-1000">
+      <Card className="p-8 bg-white/60 backdrop-blur-md border-white/20 shadow-sm rounded-xl overflow-hidden animate-fade-in-up delay-1000">
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-6">
           <div>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">Clinical Monitoring Intelligence</h2>
+            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Clinical Monitoring Intelligence</h2>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">High-fidelity vitals acquisition log</p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -698,7 +698,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
               variant="outline"
               size="sm"
               onClick={fetchVitalsHistory}
-              className="gap-2 rounded-xl h-10 hover:bg-white border-white/20 uppercase text-[10px] font-black tracking-widest"
+              className="gap-2 rounded-xl h-10 hover:bg-white border-white/20 uppercase text-[10px] font-bold tracking-widest"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Sync
@@ -707,7 +707,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
               variant="outline"
               size="sm"
               onClick={exportToCSV}
-              className="gap-2 rounded-xl h-10 hover:bg-white border-white/20 uppercase text-[10px] font-black tracking-widest"
+              className="gap-2 rounded-xl h-10 hover:bg-white border-white/20 uppercase text-[10px] font-bold tracking-widest"
             >
               <Download className="w-3.5 h-3.5" />
               Export
@@ -716,7 +716,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
               variant="destructive"
               size="sm"
               onClick={clearAllVitals}
-              className="gap-2 rounded-xl h-10 shadow-red-500/20 uppercase text-[10px] font-black tracking-widest"
+              className="gap-2 rounded-xl h-10 uppercase text-[10px] font-bold tracking-widest"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Delete
@@ -724,23 +724,23 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/20 overflow-hidden bg-white/40 shadow-inner">
+        <div className="rounded-lg border border-white/20 overflow-hidden bg-white/40 shadow-inner">
           <div className="overflow-x-auto max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200">
             <Table>
               <TableHeader className="sticky top-0 bg-slate-50/80 backdrop-blur-md z-10 border-b border-white/20">
                 <TableRow className="hover:bg-transparent border-none">
-                  <TableHead className="text-[10px] font-black text-slate-500 uppercase tracking-widest py-4">Timestamp</TableHead>
-                  <TableHead className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Source</TableHead>
-                  <TableHead className="text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">HR</TableHead>
-                  <TableHead className="text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">Pulse</TableHead>
-                  <TableHead className="text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">SpO2</TableHead>
-                  <TableHead className="text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">ABP</TableHead>
-                  <TableHead className="text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">PAP</TableHead>
-                  <TableHead className="text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">EtCO2</TableHead>
-                  <TableHead className="text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">awRR</TableHead>
+                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest py-4">Timestamp</TableHead>
+                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Source</TableHead>
+                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">HR</TableHead>
+                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">Pulse</TableHead>
+                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">SpO2</TableHead>
+                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">ABP</TableHead>
+                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">PAP</TableHead>
+                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">EtCO2</TableHead>
+                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">awRR</TableHead>
                   {/* Dynamic Headers */}
                   {Array.from(new Set(filteredVitals.flatMap(v => Object.keys(v.additional_data || {})))).map(key => (
-                    <TableHead key={key} className="text-[10px] font-black text-emerald-600 uppercase tracking-widest text-center">{key}</TableHead>
+                    <TableHead key={key} className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest text-center">{key}</TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
@@ -757,7 +757,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
                         {new Date(record.created_at).toLocaleString()}
                       </TableCell>
                       <TableCell>
-                        <span className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${record.source === 'camera'
+                        <span className={`px-3 py-1 rounded-lg text-[9px] font-bold uppercase tracking-widest border ${record.source === 'camera'
                           ? 'bg-blue-50 text-blue-600 border-blue-100'
                           : record.source === 'video'
                             ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
@@ -766,13 +766,13 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
                           {record.source || 'N/A'}
                         </span>
                       </TableCell>
-                      <TableCell className={`text-center font-black text-sm ${getStatusColor(record.hr, 'hr')}`}>
+                      <TableCell className={`text-center font-bold text-sm ${getStatusColor(record.hr, 'hr')}`}>
                         {record.hr ?? '-'}
                       </TableCell>
-                      <TableCell className={`text-center font-black text-sm ${getStatusColor(record.pulse, 'hr')}`}>
+                      <TableCell className={`text-center font-bold text-sm ${getStatusColor(record.pulse, 'hr')}`}>
                         {record.pulse ?? '-'}
                       </TableCell>
-                      <TableCell className={`text-center font-black text-sm ${getStatusColor(record.spo2, 'spo2')}`}>
+                      <TableCell className={`text-center font-bold text-sm ${getStatusColor(record.spo2, 'spo2')}`}>
                         {record.spo2 ?? '-'}
                       </TableCell>
                       <TableCell className="text-center font-bold text-xs text-slate-500">
@@ -781,10 +781,10 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
                       <TableCell className="text-center font-bold text-xs text-slate-500">
                         {record.pap ?? '-'}
                       </TableCell>
-                      <TableCell className={`text-center font-black text-sm ${getStatusColor(record.etco2, 'etco2')}`}>
+                      <TableCell className={`text-center font-bold text-sm ${getStatusColor(record.etco2, 'etco2')}`}>
                         {record.etco2 ?? '-'}
                       </TableCell>
-                      <TableCell className={`text-center font-black text-sm ${getStatusColor(record.awrr, 'awrr')}`}>
+                      <TableCell className={`text-center font-bold text-sm ${getStatusColor(record.awrr, 'awrr')}`}>
                         {record.awrr ?? '-'}
                       </TableCell>
                       {/* Dynamic Cells */}
@@ -799,7 +799,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
             </Table>
           </div>
           <div className="p-6 border-t border-white/20 bg-slate-50/40 backdrop-blur-sm flex items-center justify-between">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">
               Showing <span className="text-slate-900">
                 {Math.min(100, filteredVitals.length)}
               </span> of <span className="text-slate-900">

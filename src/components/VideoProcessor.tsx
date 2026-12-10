@@ -296,7 +296,7 @@ const VideoProcessor = ({ patientId }: VideoProcessorProps) => {
     <div className="space-y-8 animate-fade-in">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
-          <div className="p-3 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-2xl shadow-lg shadow-primary/10">
+          <div className="p-3 bg-primary/20 rounded-lg shadow-lg">
             <FileVideo className="w-7 h-7 text-primary" />
           </div>
           <div>
@@ -310,12 +310,12 @@ const VideoProcessor = ({ patientId }: VideoProcessorProps) => {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`relative border-3 border-dashed rounded-3xl p-20 text-center transition-all duration-500 group overflow-hidden ${isDragging
-          ? 'border-primary bg-gradient-to-br from-primary/10 via-primary/5 to-transparent scale-[1.01] shadow-2xl shadow-primary/20'
-          : 'border-slate-200 hover:border-primary/40 hover:bg-gradient-to-br hover:from-slate-50/80 hover:to-transparent hover:shadow-xl'
+        className={`relative border-3 border-dashed rounded-xl p-20 text-center transition-all duration-500 group overflow-hidden ${isDragging
+          ? 'border-primary bg-primary/10 scale-[1.01] shadow-md'
+          : 'border-slate-200 hover:border-primary/40 hover:bg-gradient-to-br hover:from-slate-50/80 hover:to-transparent hover:shadow-sm'
           }`}
       >
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+        <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
 
         <input
           type="file"
@@ -327,8 +327,8 @@ const VideoProcessor = ({ patientId }: VideoProcessorProps) => {
 
         <label htmlFor="video-upload" className="cursor-pointer flex flex-col items-center relative z-10">
           <div className={`w-24 h-24 rounded-full flex items-center justify-center mb-8 transition-all duration-500 shadow-lg ${isDragging
-            ? 'bg-gradient-to-br from-primary/30 to-secondary/30 text-primary scale-110 shadow-primary/30'
-            : 'bg-gradient-to-br from-slate-100 to-slate-50 text-slate-400 group-hover:from-primary/20 group-hover:to-secondary/20 group-hover:text-primary group-hover:scale-105 group-hover:shadow-xl'
+            ? 'bg-primary/30 text-primary scale-110'
+            : 'bg-slate-100 text-slate-400 group-hover:from-primary/20 group-hover:to-secondary/20 group-hover:text-primary group-hover:shadow-sm'
             }`}>
             <Upload className="w-12 h-12" />
           </div>
@@ -347,9 +347,9 @@ const VideoProcessor = ({ patientId }: VideoProcessorProps) => {
 
       {videoFile && (
         <div className="mt-8 space-y-6 animate-slide-in-right">
-          <div className="flex items-center justify-between p-8 bg-gradient-to-br from-white/80 to-white/40 backdrop-blur-xl border border-white/30 rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300">
+          <div className="flex items-center justify-between p-8 bg-white/80 backdrop-blur-xl border border-white/30 rounded-lg shadow-sm hover:shadow-2xl transition-all duration-300">
             <div className="flex items-center gap-5">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-blue-600/20 flex items-center justify-center shadow-lg shadow-blue-500/10">
+              <div className="w-16 h-16 rounded-lg bg-blue-500/20 flex items-center justify-center shadow-lg">
                 <FileVideo className="w-8 h-8 text-blue-600" />
               </div>
               <div>
@@ -363,9 +363,9 @@ const VideoProcessor = ({ patientId }: VideoProcessorProps) => {
             <Button
               onClick={processVideo}
               disabled={isProcessing}
-              className={`rounded-full px-8 py-7 shadow-xl transition-all duration-300 font-bold text-base ${isProcessing
+              className={`rounded-full px-8 py-7 shadow-sm transition-all duration-300 font-bold text-base ${isProcessing
                 ? 'bg-slate-100 text-slate-500 cursor-not-allowed'
-                : 'bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary hover:scale-105 hover:shadow-2xl hover:shadow-primary/30 text-white'
+                : 'bg-primary hover:bg-primary/90 hover:shadow-2xl text-white'
                 }`}
             >
               {isProcessing ? (
@@ -390,7 +390,7 @@ const VideoProcessor = ({ patientId }: VideoProcessorProps) => {
               </div>
               <div className="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-primary to-secondary transition-all duration-300 relative"
+                  className="h-full bg-primary transition-all duration-300 relative"
                   style={{ width: `${progress}% ` }}
                 >
                   <div className="absolute inset-0 bg-white/20 animate-pulse"></div>

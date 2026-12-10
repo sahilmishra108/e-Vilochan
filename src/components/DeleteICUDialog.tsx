@@ -61,7 +61,7 @@ const DeleteICUDialog = ({ icuId, icuName, onICUDeleted }: DeleteICUDialogProps)
                     <Trash2 className="h-4 w-4" />
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="bg-white/95 backdrop-blur-xl border-white/20 shadow-2xl">
+            <AlertDialogContent className="bg-white/95 backdrop-blur-xl border-white/20 shadow-md">
                 <AlertDialogHeader>
                     <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                     <AlertDialogDescription>

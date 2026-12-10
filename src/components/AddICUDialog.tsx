@@ -68,14 +68,14 @@ const AddICUDialog = ({ onICUAdded }: AddICUDialogProps) => {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg hover:shadow-primary/25 transition-all rounded-full gap-2">
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg transition-all rounded-full gap-2">
                     <PlusCircle className="w-5 h-5" />
                     Add ICU
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px] bg-white/95 backdrop-blur-xl border-white/20 shadow-2xl">
+            <DialogContent className="sm:max-w-[425px] bg-white/95 backdrop-blur-xl border-white/20 shadow-md">
                 <DialogHeader>
-                    <DialogTitle className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
+                    <DialogTitle className="text-2xl font-bold bg-clip-text text-transparent bg-primary">
                         Add New ICU
                     </DialogTitle>
                     <DialogDescription>

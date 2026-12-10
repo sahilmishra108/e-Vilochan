@@ -107,9 +107,9 @@ const MultiPatientMonitor = () => {
             <div className="max-w-7xl mx-auto space-y-6">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-6">
-                        <div className="flex items-center gap-2 cursor-pointer transition-transform hover:scale-105" onClick={() => navigate('/')}>
+                        <div className="flex items-center gap-2 cursor-pointer transition-transform" onClick={() => navigate('/')}>
                             <img src="/eye logo.png" alt="Logo" className="h-8 w-auto" />
-                            <span className="font-black text-xl tracking-tight text-slate-800"><span className="text-[0.8em]">e</span>-Vilochan</span>
+                            <span className="font-bold text-xl tracking-tight text-slate-800"><span className="text-[0.8em]">e</span>-Vilochan</span>
                         </div>
                         <div className="h-8 w-px bg-slate-200 mx-2 hidden md:block"></div>
                         <div className="flex items-center gap-4">
@@ -120,7 +120,7 @@ const MultiPatientMonitor = () => {
                             </Link>
                             <div>
                                 <h1 className="text-2xl font-bold tracking-tight text-slate-900">Multi-Patient Monitor</h1>
-                                <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-black">Clinical Command Center</p>
+                                <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Clinical Command Center</p>
                             </div>
                         </div>
                     </div>

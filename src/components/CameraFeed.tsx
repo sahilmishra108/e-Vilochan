@@ -423,7 +423,7 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <Card className="p-6 bg-white/60 backdrop-blur-md border-white/20 shadow-lg rounded-2xl">
+      <Card className="p-6 bg-white/60 backdrop-blur-md border-white/20 shadow-lg rounded-lg">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <div className="p-2 bg-primary/10 rounded-lg text-primary">
@@ -455,7 +455,7 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
             )}
 
             <div className="flex flex-col gap-1.5 min-w-[120px] px-2">
-              <div className="flex justify-between items-center text-[9px] font-black uppercase text-slate-500 tracking-[0.1em]">
+              <div className="flex justify-between items-center text-[9px] font-bold uppercase text-slate-500 tracking-[0.1em]">
                 <div className="flex items-center gap-1">
                   <Clock className="w-3 h-3 text-primary" />
                   <span>Interval</span>
@@ -491,12 +491,12 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
             )}
 
             {!isCapturing ? (
-              <Button onClick={() => { setCameraError(null); startCapture(); }} className="bg-primary hover:bg-primary/90 rounded-xl shadow-lg shadow-primary/20 transition-all hover:scale-105 active:scale-95 border-none px-6">
+              <Button onClick={() => { setCameraError(null); startCapture(); }} className="bg-primary hover:bg-primary/90 rounded-xl shadow-lg transition-all border-none px-6">
                 <Camera className="w-4 h-4 mr-2" />
                 Initiate Analysis
               </Button>
             ) : (
-              <Button onClick={stopCapture} variant="destructive" className="rounded-xl shadow-lg shadow-red-500/20 transition-all hover:scale-105 active:scale-95 border-none px-6">
+              <Button onClick={stopCapture} variant="destructive" className="rounded-xl shadow-lg transition-all border-none px-6">
                 <Square className="w-4 h-4 mr-2" />
                 End Monitoring
               </Button>
@@ -505,7 +505,7 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
         </div>
 
         <div className="w-full">
-          <div className="relative bg-slate-950 rounded-2xl overflow-hidden border-4 border-slate-800 shadow-2xl">
+          <div className="relative bg-slate-950 rounded-lg overflow-hidden border-4 border-slate-800 shadow-md">
             {isCapturing && (
               <div className="absolute top-4 left-4 z-20 flex flex-col gap-2">
                 <div className="flex items-center gap-2 px-3 py-1 bg-black/40 backdrop-blur-md rounded-full border border-white/10">
@@ -524,7 +524,7 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
             {/* Clinical HUD Overlay */}
             {isCapturing && latestVitals && (
               <div className="absolute bottom-6 right-6 z-20 flex flex-col gap-3 items-end animate-fade-in">
-                <div className="clinical-hud px-4 py-3 rounded-2xl flex items-center gap-6 shadow-2xl border-white/10 ring-1 ring-white/5">
+                <div className="clinical-hud px-4 py-3 rounded-lg flex items-center gap-6 shadow-md border-white/10 ring-1 ring-white/5">
                   <div className="flex flex-col items-center">
                     <span className="text-[10px] opacity-60 uppercase font-bold tracking-tighter">HR</span>
                     <span className="text-2xl font-bold tracking-tight text-white">{latestVitals.HR || '--'}</span>
@@ -568,7 +568,7 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
                       height: `${roi.height * 100}%`,
                     }}
                   >
-                    <span className="text-[10px] font-black text-white bg-primary px-1 rounded">{roi.label}</span>
+                    <span className="text-[10px] font-bold text-white bg-primary px-1 rounded">{roi.label}</span>
                   </div>
                 ))}
 
@@ -586,8 +586,8 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
                 )}
 
                 {/* ROI Tool Selection */}
-                <div className="absolute top-4 right-4 bg-black/80 backdrop-blur-md p-4 rounded-3xl border border-white/20 flex flex-col gap-3">
-                  <p className="text-[10px] font-black text-white/60 tracking-widest uppercase mb-1">Select Vital to Define</p>
+                <div className="absolute top-4 right-4 bg-black/80 backdrop-blur-md p-4 rounded-xl border border-white/20 flex flex-col gap-3">
+                  <p className="text-[10px] font-bold text-white/60 tracking-widest uppercase mb-1">Select Vital to Define</p>
                   <div className="grid grid-cols-2 gap-2">
                     {['HR', 'Pulse', 'SpO2', 'ABP', 'PAP', 'EtCO2', 'awRR'].map((label) => (
                       <Button
@@ -619,7 +619,7 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
 
             {ocrProgress && isProcessing && (
               <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] flex flex-col items-center justify-center z-40 transition-all">
-                <div className="glass-card p-6 rounded-[2.5rem] border-white/10 shadow-2xl scale-90 animate-pulse">
+                <div className="glass-card p-6 rounded-xl border-white/10 shadow-md scale-90 animate-pulse">
                   <div className="flex flex-col items-center gap-4">
                     <div className="relative">
                       <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -707,7 +707,7 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
         {/* Real-time Chart */}
         <div className="mt-8">
           <h3 className="text-xl font-bold text-foreground mb-4">Real-Time Trends</h3>
-          <div className="h-[300px] w-full bg-slate-900/5 backdrop-blur-sm border border-slate-200/20 rounded-2xl p-4 shadow-inner">
+          <div className="h-[300px] w-full bg-slate-900/5 backdrop-blur-sm border border-slate-200/20 rounded-lg p-4 shadow-inner">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={vitalsHistory}>
                 <defs>

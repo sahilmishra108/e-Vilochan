@@ -184,7 +184,7 @@ const DashboardPage = () => {
   const SidebarContent = ({ isCollapsed = false, onNavItemClick = () => { } }) => (
     <div className="flex flex-col h-full">
       {/* Sidebar Header */}
-      <div className={`shrink-0 border-b border-white/5 bg-gradient-to-b from-white/[0.02] to-transparent overflow-hidden transition-all duration-500 ${isCollapsed ? 'p-4' : 'p-6'}`}>
+      <div className={`shrink-0 border-b border-white/5 bg-white/[0.02] overflow-hidden transition-all duration-500 ${isCollapsed ? 'p-4' : 'p-6'}`}>
         <div className="flex items-center gap-3">
           <img
             src="/eye logo.png"
@@ -192,7 +192,7 @@ const DashboardPage = () => {
             className={`h-8 w-auto transition-all duration-500 ${isCollapsed ? 'mx-auto' : ''}`}
           />
           {!isCollapsed && (
-            <h1 className="text-sm font-black tracking-tight text-white animate-in fade-in slide-in-from-left-2 duration-500 uppercase">
+            <h1 className="text-sm font-bold tracking-tight text-white animate-in fade-in slide-in-from-left-2 duration-500 uppercase">
               <span className="text-[11px] lowercase opacity-80">e</span>-Vilochan
             </h1>
           )}
@@ -203,7 +203,7 @@ const DashboardPage = () => {
         <nav className="space-y-6 pb-8">
           <div>
             {!isCollapsed && (
-              <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.25em] mb-4 ml-3 opacity-60 animate-in fade-in duration-500">System Navigation</p>
+              <p className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.25em] mb-4 ml-3 opacity-60 animate-in fade-in duration-500">System Navigation</p>
             )}
             <div className="space-y-1.5">
               {[
@@ -216,7 +216,7 @@ const DashboardPage = () => {
                     setCurrentTab(item.id);
                     onNavItemClick();
                   }}
-                  className={`w-full flex items-center gap-4 py-3 rounded-2xl transition-all duration-300 group relative
+                  className={`w-full flex items-center gap-4 py-3 rounded-lg transition-all duration-300 group relative
                       ${currentTab === item.id
                       ? 'bg-white/10 text-white border border-white/10'
                       : 'text-slate-400 hover:text-white hover:bg-white/[0.03]'}
@@ -244,7 +244,7 @@ const DashboardPage = () => {
 
           <div>
             {!isCollapsed && (
-              <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.25em] mb-4 ml-3 opacity-60 animate-in fade-in duration-500">Clinical Actions</p>
+              <p className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.25em] mb-4 ml-3 opacity-60 animate-in fade-in duration-500">Clinical Actions</p>
             )}
             <div className="space-y-1.5">
               {[
@@ -258,7 +258,7 @@ const DashboardPage = () => {
                     setCurrentTab(item.id);
                     onNavItemClick();
                   }}
-                  className={`w-full flex items-center gap-4 py-3 rounded-2xl transition-all duration-300 group relative
+                  className={`w-full flex items-center gap-4 py-3 rounded-lg transition-all duration-300 group relative
                       ${currentTab === item.id ? "bg-white/10 text-white border border-white/10" : "text-slate-400 hover:text-white hover:bg-white/[0.03]"}
                       ${isCollapsed ? 'justify-center px-0' : 'px-3 overflow-hidden'}
                     `}
@@ -278,13 +278,13 @@ const DashboardPage = () => {
         </nav>
       </ScrollArea>
 
-      <div className={`shrink-0 border-t border-white/5 bg-gradient-to-t from-white/[0.01] to-transparent space-y-4 overflow-hidden transition-all duration-500 ${isCollapsed ? 'p-4' : 'p-6'}`}>
+      <div className={`shrink-0 border-t border-white/5 bg-white/[0.01] space-y-4 overflow-hidden transition-all duration-500 ${isCollapsed ? 'p-4' : 'p-6'}`}>
         <Link to="/" className="block">
-          <Button variant="ghost" className={`w-full justify-start gap-4 h-12 rounded-2xl hover:bg-red-500/10 text-slate-500 hover:text-red-400 transition-all group relative ${isCollapsed ? 'px-0 justify-center' : 'px-4 overflow-hidden'}`}>
+          <Button variant="ghost" className={`w-full justify-start gap-4 h-12 rounded-lg hover:bg-red-500/10 text-slate-500 hover:text-red-400 transition-all group relative ${isCollapsed ? 'px-0 justify-center' : 'px-4 overflow-hidden'}`}>
             <div className="p-2 bg-white/5 rounded-xl group-hover:bg-red-500/20 transition-colors shrink-0">
               <Home className="w-4 h-4" />
             </div>
-            {!isCollapsed && <span className="text-xs font-black uppercase tracking-wider whitespace-nowrap animate-in fade-in slide-in-from-left-2 duration-500">Exit Console</span>}
+            {!isCollapsed && <span className="text-xs font-bold uppercase tracking-wider whitespace-nowrap animate-in fade-in slide-in-from-left-2 duration-500">Exit Console</span>}
           </Button>
         </Link>
       </div>
@@ -296,7 +296,7 @@ const DashboardPage = () => {
       {/* Dynamic Background */}
       <div className="fixed inset-0 z-0 pointer-events-none">
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:24px_24px] animate-grid-flow"></div>
-        <div className="absolute top-0 left-0 right-0 h-full bg-gradient-to-br from-primary/5 via-background to-secondary/5"></div>
+        <div className="absolute top-0 left-0 right-0 h-full bg-primary/5"></div>
       </div>
 
       {/* Desktop Sidebar */}
@@ -304,7 +304,7 @@ const DashboardPage = () => {
         {/* Sidebar Toggle Button */}
         <button
           onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-          className="absolute -right-3 top-10 w-6 h-6 bg-primary rounded-full flex items-center justify-center text-white border-2 border-slate-900 hover:scale-110 active:scale-95 transition-all shadow-lg z-50"
+          className="absolute -right-3 top-10 w-6 h-6 bg-primary rounded-full flex items-center justify-center text-white border-2 border-slate-900 transition-all shadow-lg z-50"
         >
           {isSidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         </button>
@@ -316,7 +316,7 @@ const DashboardPage = () => {
       <header className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-slate-900/95 backdrop-blur-3xl border-b border-white/5 z-40 flex items-center justify-between px-4">
         <div className="flex items-center gap-3">
           <img src="/eye logo.png" className="h-8 w-auto" alt="Logo" />
-          <h1 className="text-sm font-black tracking-tight text-white uppercase">
+          <h1 className="text-sm font-bold tracking-tight text-white uppercase">
             <span className="text-[11px] lowercase opacity-80">e</span>-Vilochan
           </h1>
         </div>
@@ -363,9 +363,9 @@ const DashboardPage = () => {
             </TabsContent>
 
             <TabsContent value="camera" className="space-y-6 animate-scale-in m-0 focus-visible:ring-0">
-              <div className="flex justify-between items-center bg-white/40 backdrop-blur-md p-6 rounded-3xl border border-white/20 shadow-lg">
+              <div className="flex justify-between items-center bg-white/40 backdrop-blur-md p-6 rounded-xl border border-white/20 shadow-lg">
                 <div className="flex items-center gap-4">
-                  <div className="p-3 bg-primary/10 rounded-2xl text-primary">
+                  <div className="p-3 bg-primary/10 rounded-lg text-primary">
                     <Video className="w-6 h-6" />
                   </div>
                   <div>
@@ -379,7 +379,7 @@ const DashboardPage = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="flex h-3 w-3 rounded-full bg-green-500 animate-pulse"></span>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-green-600">Active</span>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-green-600">Active</span>
                 </div>
               </div>
 
@@ -394,14 +394,14 @@ const DashboardPage = () => {
 
 
             <TabsContent value="sbar" className="space-y-6 animate-scale-in m-0 focus-visible:ring-0">
-              <div className="bg-white/40 backdrop-blur-xl rounded-[2rem] border border-white/20 shadow-2xl overflow-hidden min-h-[600px] flex flex-col">
-                <div className="p-8 border-b border-white/10 bg-gradient-to-br from-primary/10 to-blue-500/10">
+              <div className="bg-white/40 backdrop-blur-xl rounded-xl border border-white/20 shadow-md overflow-hidden min-h-[600px] flex flex-col">
+                <div className="p-8 border-b border-white/10 bg-primary/10">
                   <div className="flex items-center gap-4">
-                    <div className="p-3 bg-primary text-white rounded-2xl shadow-lg shadow-primary/20">
+                    <div className="p-3 bg-primary text-white rounded-lg shadow-lg">
                       <Brain className="w-6 h-6" />
                     </div>
                     <div>
-                      <h2 className="text-2xl font-black text-slate-900 tracking-tight">AI SBAR Clinical Summary</h2>
+                      <h2 className="text-2xl font-bold text-slate-900 tracking-tight">AI SBAR Clinical Summary</h2>
                       <p className="text-xs text-slate-500 font-medium uppercase tracking-widest mt-1">Intelligent Patient Context Analysis</p>
                     </div>
                   </div>
@@ -419,16 +419,16 @@ const DashboardPage = () => {
                           <Skeleton className="h-4 w-full rounded-lg" />
                           <Skeleton className="h-4 w-5/6 rounded-lg" />
                           <Skeleton className="h-4 w-full rounded-lg" />
-                          <Skeleton className="h-20 w-full rounded-2xl" />
+                          <Skeleton className="h-20 w-full rounded-lg" />
                         </div>
                       ) : (
                         <div className="text-center space-y-6 py-12">
-                          <div className="w-20 h-20 bg-primary/5 rounded-3xl flex items-center justify-center mx-auto mb-4">
+                          <div className="w-20 h-20 bg-primary/5 rounded-xl flex items-center justify-center mx-auto mb-4">
                             <Brain className="w-10 h-10 text-primary/20" />
                           </div>
                           <h3 className="text-xl font-bold text-slate-900">Generate Clinical Summary</h3>
                           <p className="text-slate-500 max-w-md mx-auto italic text-sm">Click the button below to generate a detailed Situation, Background, Assessment, and Recommendation summary using AI.</p>
-                          <Button onClick={() => handleGenerateSBAR(false)} className="bg-primary hover:bg-primary/90 text-white font-black px-10 h-14 rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-95">
+                          <Button onClick={() => handleGenerateSBAR(false)} className="bg-primary hover:bg-primary/90 text-white font-bold px-10 h-14 rounded-lg shadow-sm transition-all">
                             <Zap className="w-5 h-5 mr-2" />
                             Generate Report Now
                           </Button>
@@ -443,14 +443,14 @@ const DashboardPage = () => {
                             <Textarea
                               value={sbarContent}
                               onChange={(e) => setSbarContent(e.target.value)}
-                              className="min-h-[450px] p-8 text-lg leading-relaxed bg-white/80 backdrop-blur-sm border-2 border-primary/10 focus:border-primary/50 focus:ring-4 focus:ring-primary/10 rounded-3xl shadow-inner resize-none font-medium text-slate-700"
+                              className="min-h-[450px] p-8 text-lg leading-relaxed bg-white/80 backdrop-blur-sm border-2 border-primary/10 focus:border-primary/50 focus:ring-4 focus:ring-primary/10 rounded-xl shadow-inner resize-none font-medium text-slate-700"
                               placeholder="Edit clinical summary..."
                             />
-                            <div className="flex gap-3 justify-end sticky bottom-0 bg-white/80 backdrop-blur-xl p-4 rounded-2xl border border-white/20 shadow-lg z-20">
+                            <div className="flex gap-3 justify-end sticky bottom-0 bg-white/80 backdrop-blur-xl p-4 rounded-lg border border-white/20 shadow-lg z-20">
                               <Button variant="ghost" onClick={() => { setIsEditingSBAR(false); setSbarContent(sbarData || ""); }} className="gap-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl">
                                 <X className="w-4 h-4" /> Cancel
                               </Button>
-                              <Button onClick={handleSaveSBAR} className="gap-2 bg-primary hover:bg-primary/90 text-white font-bold shadow-lg shadow-primary/20 rounded-xl px-6">
+                              <Button onClick={handleSaveSBAR} className="gap-2 bg-primary hover:bg-primary/90 text-white font-bold shadow-lg rounded-xl px-6">
                                 <Save className="w-4 h-4" /> Save Changes
                               </Button>
                             </div>
@@ -462,12 +462,12 @@ const DashboardPage = () => {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => setIsEditingSBAR(true)}
-                                className="absolute -top-2 right-0 z-10 gap-2 bg-white/80 backdrop-blur-md border-primary/20 text-primary hover:bg-primary hover:text-white transition-all opacity-0 group-hover/edit:opacity-100 shadow-lg shadow-primary/5 translate-y-2 group-hover/edit:translate-y-0 duration-300 rounded-xl font-bold text-[10px] uppercase tracking-widest"
+                                className="absolute -top-2 right-0 z-10 gap-2 bg-white/80 backdrop-blur-md border-primary/20 text-primary hover:bg-primary hover:text-white transition-all opacity-0 group-hover/edit:opacity-100 shadow-lg translate-y-2 duration-300 rounded-xl font-bold text-[10px] uppercase tracking-widest"
                               >
                                 <FileEdit className="w-3.5 h-3.5" /> Edit Report
                               </Button>
                             )}
-                            <div className="prose prose-slate max-w-none prose-p:text-slate-600 prose-p:leading-relaxed prose-p:text-lg prose-strong:text-slate-900 prose-strong:font-black prose-headings:font-black prose-headings:tracking-tight prose-li:text-slate-600">
+                            <div className="prose prose-slate max-w-none prose-p:text-slate-600 prose-p:leading-relaxed prose-p:text-lg prose-strong:text-slate-900 prose-strong:font-bold prose-headings:font-bold prose-headings:tracking-tight prose-li:text-slate-600">
                               <ReactMarkdown>{sbarData}</ReactMarkdown>
                             </div>
                           </div>
@@ -476,7 +476,7 @@ const DashboardPage = () => {
                         {!isEditingSBAR && (
                           <>
                             {/* AI Precaution Footer */}
-                            <div className="mt-8 p-4 bg-amber-50/50 rounded-2xl border border-amber-100/50 flex items-start gap-3">
+                            <div className="mt-8 p-4 bg-amber-50/50 rounded-lg border border-amber-100/50 flex items-start gap-3">
                               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                               <p className="text-[11px] font-medium text-amber-800/80 leading-relaxed italic">
                                 This clinical summary is generated by AI for preliminary review. AI may occasionally produce inaccuracies.
@@ -484,15 +484,15 @@ const DashboardPage = () => {
                               </p>
                             </div>
 
-                            <div className="mt-8 p-6 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-between">
+                            <div className="mt-8 p-6 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
                               <div className="flex items-center gap-3">
                                 <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                                   {user?.role === 'doctor' ? 'Clinical Review Active' : 'Read-Only View'}
                                 </span>
                               </div>
                               {user?.role === 'doctor' && (
-                                <Button variant="ghost" size="sm" onClick={() => handleGenerateSBAR(true)} className="text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5 rounded-xl">
+                                <Button variant="ghost" size="sm" onClick={() => handleGenerateSBAR(true)} className="text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/5 rounded-xl">
                                   <RotateCw className="w-3.5 h-3.5 mr-2" />
                                   Dash-Regenerate
                                 </Button>
