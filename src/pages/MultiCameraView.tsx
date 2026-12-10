@@ -143,7 +143,7 @@ const MultiCameraView = () => {
             {/* Dynamic Background */}
             <div className="fixed inset-0 z-0 pointer-events-none">
                 <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:24px_24px] animate-grid-flow"></div>
-                <div className="absolute top-0 left-0 right-0 h-full bg-gradient-to-br from-primary/5 via-background to-secondary/5"></div>
+                <div className="absolute top-0 left-0 right-0 h-full bg-primary/5"></div>
             </div>
 
             {/* Header */}
@@ -153,7 +153,7 @@ const MultiCameraView = () => {
                         <img
                             src="/eye logo.png"
                             alt="e-Vilochan Logo"
-                            className="w-10 h-auto hover:scale-110 transition-transform duration-500"
+                            className="w-10 h-auto transition-transform duration-500"
                         />
                         <div className="flex flex-col">
                             <h1 className="text-xl font-bold text-slate-800 tracking-tight"><span className="text-[0.8em]">e</span>-Vilochan</h1>
@@ -167,7 +167,7 @@ const MultiCameraView = () => {
                     <div className="flex items-center gap-3">
                         <Button
                             onClick={() => setIsSelectionOpen(true)}
-                            className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 transition-all rounded-xl px-6"
+                            className="bg-primary hover:bg-primary/90 text-white shadow-lg transition-all rounded-xl px-6"
                         >
                             Configure Monitors
                         </Button>
@@ -193,7 +193,7 @@ const MultiCameraView = () => {
                         <p className="text-slate-500 max-w-md">
                             Select patients from the list to start real-time Tele-ICU vitals tracking.
                         </p>
-                        <Button onClick={() => setIsSelectionOpen(true)} size="lg" className="bg-primary hover:bg-primary/90 shadow-xl hover:shadow-primary/25 transition-all hover:scale-105">
+                        <Button onClick={() => setIsSelectionOpen(true)} size="lg" className="bg-primary hover:bg-primary/90 shadow-sm transition-all">
                             Show Monitors
                         </Button>
                     </div>
@@ -201,7 +201,7 @@ const MultiCameraView = () => {
                     <div className={`grid grid-cols-1 ${monitors.length > 1 ? 'lg:grid-cols-2' : ''} xl:grid-cols-2 2xl:grid-cols-3 gap-8 animate-fade-in-up`}>
                         {monitors.map((monitor, index) => (
                             <div key={monitor.id} className="relative group animate-scale-in" style={{ animationDelay: `${index * 0.1}s` }}>
-                                <div className="glass-card glass-border rounded-3xl overflow-hidden shadow-2xl transition-all duration-500 hover:-translate-y-2">
+                                <div className="glass-card glass-border rounded-xl overflow-hidden shadow-md transition-all duration-500">
                                     <div className="bg-slate-900/40 px-6 py-4 border-b border-white/10 flex justify-between items-center relative z-20">
                                         <div className="flex items-center gap-3">
                                             <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse border-2 border-emerald-500/30"></div>
@@ -233,7 +233,7 @@ const MultiCameraView = () => {
                                     </div>
 
                                     <div className="p-2 bg-slate-950">
-                                        <div className="relative rounded-2xl overflow-hidden border border-white/5">
+                                        <div className="relative rounded-lg overflow-hidden border border-white/5">
                                             <CameraFeed patientId={monitor.patientId} />
                                         </div>
                                     </div>
@@ -246,7 +246,7 @@ const MultiCameraView = () => {
 
             {/* Monitor Selection Dialog */}
             <Dialog open={isSelectionOpen} onOpenChange={setIsSelectionOpen}>
-                <DialogContent className="sm:max-w-[500px] bg-white/95 backdrop-blur-xl border-white/20 shadow-2xl">
+                <DialogContent className="sm:max-w-[500px] bg-white/95 backdrop-blur-xl border-white/20 shadow-md">
                     <DialogHeader>
                         <DialogTitle className="text-2xl font-bold text-slate-800">Select Patients to Monitor</DialogTitle>
                         <DialogDescription>

@@ -66,8 +66,8 @@ const ConnectWithPatient = ({ patientName, isCollapsed, variant = 'sidebar' }: C
     };
 
     const buttonClass = variant === 'sidebar'
-        ? `w-full bg-slate-900/50 hover:bg-slate-800 text-white shadow-xl shadow-slate-900/20 transition-all duration-300 font-black rounded-2xl gap-3 border border-white/5 active:scale-95 group relative ${isCollapsed ? 'p-0 h-10 w-10 mx-auto justify-center' : 'px-6 h-14'}`
-        : "w-full flex items-center justify-center gap-4 bg-white/40 backdrop-blur-xl border border-white/20 hover:bg-white/60 hover:border-blue-500/50 hover:shadow-2xl hover:shadow-blue-500/10 hover:-translate-y-0.5 transition-all duration-500 shadow-sm rounded-2xl h-14 px-6 text-slate-700 active:scale-[0.98] group";
+        ? `w-full bg-slate-900/50 hover:bg-slate-800 text-white shadow-sm transition-all duration-300 font-bold rounded-lg gap-3 border border-white/5 group relative ${isCollapsed ? 'p-0 h-10 w-10 mx-auto justify-center' : 'px-6 h-14'}`
+        : "w-full flex items-center justify-center gap-4 bg-white/40 backdrop-blur-xl border border-white/20 hover:bg-white/60 hover:border-blue-500/50 hover:shadow-2xl transition-all duration-500 shadow-sm rounded-lg h-14 px-6 text-slate-700 group";
 
     return (
         <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
@@ -86,7 +86,7 @@ const ConnectWithPatient = ({ patientName, isCollapsed, variant = 'sidebar' }: C
                     {(!isCollapsed || variant === 'grid') && (
                         <span className={variant === 'sidebar'
                             ? "text-sm tracking-tight text-white/90 whitespace-nowrap"
-                            : "text-[11px] font-black uppercase tracking-[0.2em] text-slate-600 group-hover:text-slate-900 transition-colors whitespace-nowrap"
+                            : "text-[11px] font-bold uppercase tracking-[0.2em] text-slate-600 group-hover:text-slate-900 transition-colors whitespace-nowrap"
                         }>
                             Connect with Patient
                         </span>

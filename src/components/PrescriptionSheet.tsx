@@ -265,8 +265,8 @@ export const PrescriptionView = ({ patientId, patientName, hospitalName }: { pat
     };
 
     return (
-        <div className="flex flex-col h-full bg-white/40 backdrop-blur-xl rounded-[2rem] border border-white/20 shadow-2xl overflow-hidden">
-            <div className="p-8 border-b border-slate-100 bg-gradient-to-br from-slate-50 to-white relative overflow-hidden">
+        <div className="flex flex-col h-full bg-white/40 backdrop-blur-xl rounded-xl border border-white/20 shadow-md overflow-hidden">
+            <div className="p-8 border-b border-slate-100 bg-slate-50 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full -mr-16 -mt-16 blur-3xl" />
                 <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="space-y-1.5">
@@ -274,7 +274,7 @@ export const PrescriptionView = ({ patientId, patientName, hospitalName }: { pat
                             <Pill className="w-3.5 h-3.5 text-emerald-600" />
                             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Clinical Record</span>
                         </div>
-                        <h2 className="text-2xl font-black tracking-tight text-slate-900 leading-none">
+                        <h2 className="text-2xl font-bold tracking-tight text-slate-900 leading-none">
                             Medical Prescription
                         </h2>
                         <p className="text-sm text-slate-500 font-medium">
@@ -386,7 +386,7 @@ export const PrescriptionView = ({ patientId, patientName, hospitalName }: { pat
                             </div>
                             <div className="flex justify-end gap-3">
                                 <Button type="button" variant="outline" onClick={resetForm} className="rounded-full px-6 font-bold">Cancel</Button>
-                                <Button type="submit" className="bg-slate-900 hover:bg-slate-800 text-white font-bold h-11 px-8 rounded-full shadow-lg active:scale-95">
+                                <Button type="submit" className="bg-slate-900 hover:bg-slate-800 text-white font-bold h-11 px-8 rounded-full shadow-lg">
                                     <Save className="w-4 h-4 mr-2" />
                                     {editingId ? 'Update Medication' : 'Save Prescription'}
                                 </Button>
@@ -402,7 +402,7 @@ export const PrescriptionView = ({ patientId, patientName, hospitalName }: { pat
                         </div>
                     ) : prescriptions.length === 0 ? (
                         <div className="text-center py-24 px-10">
-                            <div className="bg-white/50 shadow-sm border border-slate-100 w-24 h-24 rounded-[2rem] flex items-center justify-center mx-auto mb-6 transform rotate-12 glow-emerald">
+                            <div className="bg-white/50 shadow-sm border border-slate-100 w-24 h-24 rounded-xl flex items-center justify-center mx-auto mb-6 transform rotate-12 glow-emerald">
                                 <Pill className="w-12 h-12 text-slate-200" />
                             </div>
                             <h3 className="text-slate-900 font-bold text-lg mb-2">No active records</h3>
@@ -422,23 +422,23 @@ export const PrescriptionView = ({ patientId, patientName, hospitalName }: { pat
                             {isDoctor && !isAdding && (
                                 <button
                                     onClick={() => setIsAdding(true)}
-                                    className="h-full min-h-[180px] border-2 border-dashed border-slate-200 rounded-[2rem] flex flex-col items-center justify-center gap-4 hover:border-emerald-500 hover:bg-emerald-50/50 transition-all group"
+                                    className="h-full min-h-[180px] border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-4 hover:border-emerald-500 hover:bg-emerald-50/50 transition-all group"
                                 >
-                                    <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center group-hover:bg-emerald-100 transition-colors">
+                                    <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center group-hover:bg-emerald-100 transition-colors">
                                         <Plus className="w-6 h-6 text-slate-400 group-hover:text-emerald-600" />
                                     </div>
-                                    <span className="text-xs font-black uppercase tracking-widest text-slate-400 group-hover:text-emerald-700">Add New Entry</span>
+                                    <span className="text-xs font-bold uppercase tracking-widest text-slate-400 group-hover:text-emerald-700">Add New Entry</span>
                                 </button>
                             )}
                             {prescriptions.map((p) => (
-                                <div key={p.prescription_id} className="group relative bg-white border border-slate-100 rounded-[2rem] p-6 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 hover:border-emerald-200/50 transition-all duration-300">
+                                <div key={p.prescription_id} className="group relative bg-white border border-slate-100 rounded-xl p-6 shadow-sm hover:shadow-sm hover:border-emerald-200/50 transition-all duration-300">
                                     <div className="flex items-start justify-between mb-4 gap-3">
                                         <div className="space-y-1.5 flex-1 min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <h4 className="font-black text-slate-900 text-xl tracking-tight break-words">
+                                                <h4 className="font-bold text-slate-900 text-xl tracking-tight break-words">
                                                     {p.medication_name}
                                                 </h4>
-                                                <span className="text-[10px] bg-emerald-50 text-emerald-600 border border-emerald-100 px-2.5 py-1 rounded-full uppercase tracking-widest font-black flex items-center gap-1 whitespace-nowrap">
+                                                <span className="text-[10px] bg-emerald-50 text-emerald-600 border border-emerald-100 px-2.5 py-1 rounded-full uppercase tracking-widest font-bold flex items-center gap-1 whitespace-nowrap">
                                                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                                     Active
                                                 </span>
@@ -466,7 +466,7 @@ export const PrescriptionView = ({ patientId, patientName, hospitalName }: { pat
                                         )}
                                     </div>
                                     {p.instructions && (
-                                        <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 mb-4">
+                                        <div className="bg-slate-50 border border-slate-100 rounded-lg p-4 mb-4">
                                             <p className="text-xs text-slate-500 font-medium leading-relaxed italic">
                                                 “{p.instructions}”
                                             </p>
@@ -478,7 +478,7 @@ export const PrescriptionView = ({ patientId, patientName, hospitalName }: { pat
                                             <img
                                                 src={p.image_url}
                                                 alt="Prescription Reference"
-                                                className="w-full h-auto max-h-48 object-cover hover:scale-105 transition-transform cursor-pointer"
+                                                className="w-full h-auto max-h-48 object-cover transition-transform cursor-pointer"
                                                 onClick={() => window.open(p.image_url!, '_blank')}
                                             />
                                         </div>
@@ -508,11 +508,11 @@ const PrescriptionSheet = ({ patientId, patientName, hospitalName, customButton 
         <Sheet>
             <SheetTrigger asChild>
                 {customButton ? customButton : (
-                    <Button variant="outline" className="w-full flex items-center justify-center gap-4 bg-white/40 backdrop-blur-xl border border-white/20 hover:bg-white/60 hover:border-emerald-500/50 hover:shadow-2xl hover:shadow-emerald-500/10 hover:-translate-y-0.5 transition-all duration-500 shadow-sm rounded-2xl h-14 px-6 text-slate-700 active:scale-[0.98] group">
+                    <Button variant="outline" className="w-full flex items-center justify-center gap-4 bg-white/40 backdrop-blur-xl border border-white/20 hover:bg-white/60 hover:border-emerald-500/50 hover:shadow-2xl transition-all duration-500 shadow-sm rounded-lg h-14 px-6 text-slate-700 group">
                         <div className="p-2.5 bg-emerald-500/10 rounded-xl group-hover:bg-emerald-500/20 transition-all duration-500">
                             <Pill className="w-4 h-4 text-emerald-600" />
                         </div>
-                        <span className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-600 group-hover:text-slate-900 transition-colors whitespace-nowrap">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-600 group-hover:text-slate-900 transition-colors whitespace-nowrap">
                             Prescription
                         </span>
                     </Button>

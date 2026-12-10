@@ -92,7 +92,7 @@ const AddPatientDialog = ({ onPatientAdded, icuId }: AddPatientDialogProps) => {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-[#0066CC] hover:bg-[#0052A3] text-white shadow-md">
+                <Button className="bg-primary hover:bg-primary/90 text-white shadow-md">
                     <UserPlus className="w-4 h-4 mr-2" />
                     Add New Patient
                 </Button>
@@ -233,7 +233,7 @@ const AddPatientDialog = ({ onPatientAdded, icuId }: AddPatientDialogProps) => {
                         <Button
                             type="submit"
                             form="add-patient-form"
-                            className="bg-[#0066CC] hover:bg-[#0052A3]"
+                            className="bg-primary hover:bg-primary/90"
                             disabled={loading || !consentGiven}
                         >
                             {loading ? 'Adding...' : 'Add Patient'}

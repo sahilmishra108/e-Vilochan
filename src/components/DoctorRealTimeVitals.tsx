@@ -104,7 +104,7 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
 
     if (!patientId) {
         return (
-            <Card className="p-12 text-center bg-white/40 backdrop-blur-md border-white/20 rounded-[2rem]">
+            <Card className="p-12 text-center bg-white/40 backdrop-blur-md border-white/20 rounded-xl">
                 <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
                 <h3 className="text-xl font-bold">No Patient Selected</h3>
                 <p className="text-muted-foreground">Please select a patient to view real-time analytics.</p>
@@ -115,7 +115,7 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
     return (
         <div className="space-y-6 animate-fade-in">
             {/* Live ECG Monitor HUD */}
-            <Card className="p-0 overflow-hidden bg-slate-950 border-slate-800 shadow-2xl rounded-[1.5rem] md:rounded-[2.5rem] border-2 md:border-4">
+            <Card className="p-0 overflow-hidden bg-slate-950 border-slate-800 shadow-md rounded-xl md:rounded-xl border-2 md:border-4">
                 <div className="bg-slate-900/50 px-4 md:px-10 py-5 md:py-7 border-b border-slate-800">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
                         {/* Col 1: Status */}
@@ -134,7 +134,7 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
                         {/* Col 2: Utilities */}
                         <div className="flex items-center lg:justify-end gap-4">
                             <div className="px-4 py-2 bg-slate-800/80 rounded-xl border border-slate-700 shadow-inner">
-                                <span className="text-sm font-mono font-black text-slate-300 uppercase tracking-tighter">BED {patientData?.bed_number?.toString().replace(/Bed\s*/i, '') || 'N/A'}</span>
+                                <span className="text-sm font-mono font-bold text-slate-300 uppercase tracking-tighter">BED {patientData?.bed_number?.toString().replace(/Bed\s*/i, '') || 'N/A'}</span>
                             </div>
                             <Button variant="ghost" size="icon" onClick={fetchInitialData} className="w-10 h-10 text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/5 rounded-xl border border-slate-800 transition-all">
                                 <RefreshCw className="w-4 h-4" />
@@ -144,7 +144,7 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
                         {/* Row 2: Patient Info */}
                         <div className="lg:col-span-2 pt-4 md:pt-6 mt-2 border-t border-slate-800/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div className="flex items-baseline gap-3 md:gap-4 overflow-hidden">
-                                <h1 className="text-2xl md:text-3xl lg:text-4xl font-black text-white tracking-tighter uppercase truncate">{patientData?.patient_name || 'Unknown Patient'}</h1>
+                                <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-white tracking-tighter uppercase truncate">{patientData?.patient_name || 'Unknown Patient'}</h1>
                                 <span className="text-sm md:text-lg font-mono font-bold text-slate-500 tracking-widest opacity-60">#{patientData?.patient_id?.toString().padStart(4, '0')}</span>
                             </div>
                             <div className="flex items-center text-slate-400 font-bold tracking-tight text-[10px] md:text-sm">
@@ -162,7 +162,7 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
                                 <div className="absolute inset-0 blur-xl bg-primary/20 animate-pulse"></div>
                             </div>
                             <div className="text-center">
-                                <p className="text-slate-400 font-black uppercase tracking-widest text-sm">Awaiting Clinical Broadcast</p>
+                                <p className="text-slate-400 font-bold uppercase tracking-widest text-sm">Awaiting Clinical Broadcast</p>
                                 <p className="text-slate-600 text-[10px] mt-2 font-medium">Monitoring will start automatically when staff initiates analysis</p>
                             </div>
                         </div>
@@ -172,10 +172,10 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
                         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 md:gap-8">
                             {/* Main Waveform Area */}
                             <div className="lg:col-span-3 space-y-4 md:space-y-6">
-                                <div className="relative bg-slate-900/50 rounded-2xl border border-slate-800 p-4 md:p-6 h-[250px] md:h-[400px]">
+                                <div className="relative bg-slate-900/50 rounded-lg border border-slate-800 p-4 md:p-6 h-[250px] md:h-[400px]">
                                     <div className="absolute top-4 left-6 z-10 flex items-center gap-2">
                                         <div className="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></div>
-                                        <span className="text-[10px] font-black text-rose-500 uppercase tracking-[0.2em]">HR Waveform</span>
+                                        <span className="text-[10px] font-bold text-rose-500 uppercase tracking-[0.2em]">HR Waveform</span>
                                     </div>
                                     <ResponsiveContainer width="100%" height="100%">
                                         <AreaChart data={vitalsHistory}>
@@ -227,19 +227,19 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-                                    <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-                                        <span className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest">ABP Systemic</span>
-                                        <div className="text-xl md:text-2xl font-mono font-black text-emerald-400 mt-1">{latestVitals.abp || latestVitals.ABP || '--/--'}</div>
+                                    <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg">
+                                        <span className="text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest">ABP Systemic</span>
+                                        <div className="text-xl md:text-2xl font-mono font-bold text-emerald-400 mt-1">{latestVitals.abp || latestVitals.ABP || '--/--'}</div>
                                         <div className="text-[8px] text-slate-600 mt-0.5 md:mt-1 uppercase font-bold">mmHg • Invasive</div>
                                     </div>
-                                    <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-                                        <span className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest">PAP Pulmonary</span>
-                                        <div className="text-xl md:text-2xl font-mono font-black text-amber-400 mt-1">{latestVitals.pap || latestVitals.PAP || '--/--'}</div>
+                                    <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg">
+                                        <span className="text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest">PAP Pulmonary</span>
+                                        <div className="text-xl md:text-2xl font-mono font-bold text-amber-400 mt-1">{latestVitals.pap || latestVitals.PAP || '--/--'}</div>
                                         <div className="text-[8px] text-slate-600 mt-0.5 md:mt-1 uppercase font-bold">mmHg • Arterial</div>
                                     </div>
-                                    <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-                                        <span className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest">awRR Rate</span>
-                                        <div className="text-xl md:text-2xl font-mono font-black text-purple-400 mt-1">{latestVitals.awrr || latestVitals.awRR || '--'}</div>
+                                    <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg">
+                                        <span className="text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest">awRR Rate</span>
+                                        <div className="text-xl md:text-2xl font-mono font-bold text-purple-400 mt-1">{latestVitals.awrr || latestVitals.awRR || '--'}</div>
                                         <div className="text-[8px] text-slate-600 mt-0.5 md:mt-1 uppercase font-bold">/min • Resp</div>
                                     </div>
                                 </div>
@@ -247,33 +247,33 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
 
                             {/* Lateral Vitals Grid */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-                                <div className="bg-rose-500/10 border border-rose-500/20 p-5 md:p-6 rounded-2xl flex flex-col items-center justify-center">
-                                    <span className="text-[9px] md:text-[10px] font-black text-rose-400 uppercase tracking-widest mb-1">Heart Rate</span>
-                                    <div className="text-4xl md:text-5xl lg:text-6xl font-mono font-black text-rose-500 tabular-nums animate-pulse">
+                                <div className="bg-rose-500/10 border border-rose-500/20 p-5 md:p-6 rounded-lg flex flex-col items-center justify-center">
+                                    <span className="text-[9px] md:text-[10px] font-bold text-rose-400 uppercase tracking-widest mb-1">Heart Rate</span>
+                                    <div className="text-4xl md:text-5xl lg:text-6xl font-mono font-bold text-rose-500 tabular-nums animate-pulse">
                                         {latestVitals.hr || latestVitals.HR || '--'}
                                     </div>
                                     <span className="text-[10px] md:text-xs font-bold text-rose-400/60 mt-1">BPM</span>
                                 </div>
 
-                                <div className="bg-cyan-500/10 border border-cyan-500/20 p-5 md:p-6 rounded-2xl flex flex-col items-center justify-center">
-                                    <span className="text-[9px] md:text-[10px] font-black text-cyan-400 uppercase tracking-widest mb-1">Oxygen Saturation</span>
-                                    <div className="text-4xl md:text-5xl lg:text-6xl font-mono font-black text-cyan-500 tabular-nums">
+                                <div className="bg-cyan-500/10 border border-cyan-500/20 p-5 md:p-6 rounded-lg flex flex-col items-center justify-center">
+                                    <span className="text-[9px] md:text-[10px] font-bold text-cyan-400 uppercase tracking-widest mb-1">Oxygen Saturation</span>
+                                    <div className="text-4xl md:text-5xl lg:text-6xl font-mono font-bold text-cyan-500 tabular-nums">
                                         {latestVitals.spo2 || latestVitals.SpO2 || '--'}%
                                     </div>
                                     <span className="text-[10px] md:text-xs font-bold text-cyan-400/60 mt-1">SpO2</span>
                                 </div>
 
-                                <div className="bg-emerald-500/10 border border-emerald-500/20 p-5 md:p-6 rounded-2xl flex flex-col items-center justify-center">
-                                    <span className="text-[9px] md:text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-1">Capnography</span>
-                                    <div className="text-3xl md:text-4xl font-mono font-black text-emerald-500 tabular-nums">
+                                <div className="bg-emerald-500/10 border border-emerald-500/20 p-5 md:p-6 rounded-lg flex flex-col items-center justify-center">
+                                    <span className="text-[9px] md:text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-1">Capnography</span>
+                                    <div className="text-3xl md:text-4xl font-mono font-bold text-emerald-500 tabular-nums">
                                         {latestVitals.etco2 || latestVitals.EtCO2 || '--'}
                                     </div>
                                     <span className="text-[10px] md:text-xs font-bold text-emerald-400/60 mt-1">EtCO2 mmHg</span>
                                 </div>
 
-                                <div className="bg-slate-900 border border-slate-800 p-5 md:p-6 rounded-2xl flex flex-col items-center justify-center">
-                                    <span className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Pulse Rate</span>
-                                    <div className="text-3xl md:text-4xl font-mono font-black text-slate-300 tabular-nums">
+                                <div className="bg-slate-900 border border-slate-800 p-5 md:p-6 rounded-lg flex flex-col items-center justify-center">
+                                    <span className="text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Pulse Rate</span>
+                                    <div className="text-3xl md:text-4xl font-mono font-bold text-slate-300 tabular-nums">
                                         {latestVitals.pulse || latestVitals.Pulse || '--'}
                                     </div>
                                     <span className="text-[10px] md:text-xs font-bold text-slate-500/60 mt-1">bpm</span>

@@ -1641,16 +1641,11 @@ app.post('/api/extract-vitals', authenticateToken, async (req, res) => {
     // Step 3: Tesseract Fallback
     if (!finalVitals) {
       try {
-        const ocrText = await Tesseract.recognize(
-          Buffer.from(imageBase64.replace(/^data:image\/\w+;base64,/, ""), 'base64'),
-          'eng'
-        );
-        console.log('Tesseract OCR Text:', ocrText.data.text);
-        // Basic parsing logic (simplified for fallback)
-        // Ideally, you'd use Regex here to parse the OCR text
+        const imageBuffer = Buffer.from(imageBase64.replace(/^data:image\/\w+;base64,/, ""), 'base64');
+        // Parse the OCR text into vitals instead of returning an empty shell
+        const ocrVitals = await extractWithTesseract(imageBuffer);
         source = 'tesseract-fallback';
-        // Return empty structure if parsing not implemented, frontend can handle manual entry
-        finalVitals = { HR: null, SpO2: null, ABP: null, Note: "OCR Extraction raw text available - manual check required" };
+        finalVitals = { ...ocrVitals, Note: "Extracted by local OCR - please verify against the monitor" };
       } catch (ocrError) {
         console.error('Tesseract fallback failed:', ocrError);
       }

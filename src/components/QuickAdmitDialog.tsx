@@ -149,14 +149,14 @@ const QuickAdmitDialog = ({ trigger }: QuickAdmitDialogProps) => {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 {trigger ? trigger : (
-                    <Button className="bg-gradient-to-r from-primary to-blue-600 hover:from-primary/90 hover:to-blue-600/90 text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 h-12 px-6 rounded-full font-bold text-lg group">
+                    <Button className="bg-primary hover:bg-primary/90 text-white shadow-lg hover:shadow-sm transition-all duration-300 h-12 px-6 rounded-full font-bold text-lg group">
                         <Zap className="w-5 h-5 mr-2 animate-pulse" />
                         Quick Admit & Monitor
                     </Button>
                 )}
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px] max-h-[85vh] overflow-y-auto bg-white/95 backdrop-blur-xl border-white/20 shadow-2xl p-0 gap-0">
-                <div className="bg-gradient-to-r from-primary/10 to-blue-500/10 p-6 border-b border-primary/10">
+            <DialogContent className="sm:max-w-[600px] max-h-[85vh] overflow-y-auto bg-white/95 backdrop-blur-xl border-white/20 shadow-md p-0 gap-0">
+                <div className="bg-primary/10 p-6 border-b border-primary/10">
                     <DialogHeader>
                         <DialogTitle className="text-2xl font-bold flex items-center gap-2 text-primary">
                             <Activity className="w-6 h-6" />

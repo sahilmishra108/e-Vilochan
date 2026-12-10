@@ -8,62 +8,62 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 215 25% 27%;
+    --background: 210 25% 98%;
+    --foreground: 215 30% 18%;
 
     --card: 0 0% 100%;
-    --card-foreground: 215 25% 27%;
+    --card-foreground: 215 30% 18%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 215 25% 27%;
+    --popover-foreground: 215 30% 18%;
 
-    --primary: 210 100% 50%;
-    /* Brighter Blue */
+    --primary: 196 80% 30%;
+    /* Clinical teal-blue (AA on white) */
     --primary-foreground: 0 0% 100%;
 
-    --primary-glow: 210 100% 85%;
+    --primary-glow: 196 60% 88%;
 
-    --secondary: 180 100% 35%;
+    --secondary: 174 60% 28%;
     /* Teal */
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 210 20% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 210 25% 96%;
+    --muted-foreground: 215 16% 40%;
 
-    --accent: 210 100% 96%;
-    --accent-foreground: 210 100% 50%;
+    --accent: 196 50% 95%;
+    --accent-foreground: 196 80% 26%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --alert: 35 95% 55%;
+    --alert: 32 90% 44%;
     --alert-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 210 100% 50%;
+    --border: 214 25% 88%;
+    --input: 214 25% 85%;
+    --ring: 196 80% 34%;
 
-    --radius: 0.75rem;
+    --radius: 0.5rem;
 
     /* Medical theme specifics */
     --medical-bg: 210 20% 98%;
     --monitor-bg: 220 15% 10%;
     --monitor-border: 220 15% 20%;
-    --vital-success: 150 70% 40%;
-    --vital-warning: 40 95% 55%;
-    --vital-critical: 0 85% 60%;
+    --vital-success: 152 60% 32%;
+    --vital-warning: 36 90% 45%;
+    --vital-critical: 0 72% 48%;
 
     /* Transitions */
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary: 196 80% 30%;
     --sidebar-primary-foreground: 0 0% 98%;
     --sidebar-accent: 240 4.8% 95.9%;
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-ring: 196 80% 34%;
   }
 
   .dark {
@@ -76,19 +76,19 @@ All colors MUST be HSL.
     --popover: 215 28% 15%;
     --popover-foreground: 210 20% 95%;
 
-    --primary: 210 100% 55%;
+    --primary: 196 70% 48%;
     --primary-foreground: 0 0% 100%;
 
     --primary-glow: 210 100% 70%;
 
-    --secondary: 150 50% 40%;
+    --secondary: 174 50% 40%;
     --secondary-foreground: 0 0% 100%;
 
     --muted: 215 25% 18%;
     --muted-foreground: 210 15% 60%;
 
-    --accent: 210 100% 55%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 196 50% 20%;
+    --accent-foreground: 196 70% 85%;
 
     --destructive: 0 75% 50%;
     --destructive-foreground: 0 0% 100%;
@@ -98,7 +98,7 @@ All colors MUST be HSL.
 
     --border: 215 25% 22%;
     --input: 215 25% 18%;
-    --ring: 210 100% 60%;
+    --ring: 196 70% 50%;
 
     /* Medical theme specifics */
     --medical-bg: 215 28% 14%;
@@ -128,13 +128,30 @@ All colors MUST be HSL.
     font-family: 'Inter', sans-serif;
   }
 
+  body {
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+
   h1,
   h2,
   h3,
   h4,
   h5,
   h6 {
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Inter', sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  /* Numeric readouts line up in tables and vital tiles */
+  .font-mono,
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 }
 
@@ -262,7 +279,7 @@ All colors MUST be HSL.
       background-color: hsl(var(--destructive) / 0.8);
       color: white;
       box-shadow: 0 0 0 12px rgba(239, 68, 68, 0);
-      transform: scale(1.05);
+      transform: scale(1);
     }
   }
 
@@ -306,7 +323,7 @@ All colors MUST be HSL.
   }
 
   .animate-bounce-subtle {
-    animation: bounce-subtle 3s ease-in-out infinite;
+    animation: none;
   }
 
   .animate-pulse-slow {
@@ -339,15 +356,16 @@ All colors MUST be HSL.
   }
 
   .animate-float {
-    animation: float 6s ease-in-out infinite;
+    animation: none;
   }
 
   .animate-particle {
-    animation: particle 15s linear infinite;
+    animation: none;
+    display: none;
   }
 
   .animate-grid-flow {
-    animation: grid-flow 20s linear infinite;
+    animation: none;
   }
 
   .transition-smooth {
@@ -359,8 +377,7 @@ All colors MUST be HSL.
   }
 
   .hover-lift:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
   }
 
   /* Professional UI Utilities */
@@ -375,24 +392,15 @@ All colors MUST be HSL.
   }
 
   .animate-text-shimmer {
-    background: linear-gradient(to right,
-        hsl(var(--primary)) 20%,
-        hsl(var(--secondary)) 40%,
-        hsl(var(--secondary)) 60%,
-        hsl(var(--primary)) 80%);
-    background-size: 200% auto;
-    color: transparent;
-    background-clip: text;
-    -webkit-background-clip: text;
-    animation: text-shimmer 4s linear infinite;
+    color: hsl(var(--primary));
   }
 
   .glass-card {
-    @apply bg-white/40 backdrop-blur-xl border border-white/20 shadow-xl;
+    @apply bg-white border border-slate-200 shadow-sm;
   }
 
   .glass-card-dark {
-    @apply bg-slate-900/40 backdrop-blur-xl border border-slate-700/30 shadow-2xl;
+    @apply bg-slate-900 border border-slate-700 shadow-md;
   }
 
   .glass-border {
@@ -422,5 +430,17 @@ All colors MUST be HSL.
   /* Custom shadow utilities */
   .shadow-3xl {
     box-shadow: 0 35px 60px -15px rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* Respect users who prefer less motion (alarms still change colour) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

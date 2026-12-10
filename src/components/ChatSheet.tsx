@@ -430,7 +430,7 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
     };
 
     return (
-        <div className="flex flex-col h-full bg-white/40 backdrop-blur-xl rounded-[2rem] border border-white/20 shadow-2xl overflow-hidden">
+        <div className="flex flex-col h-full bg-white/40 backdrop-blur-xl rounded-xl border border-white/20 shadow-md overflow-hidden">
             <div className="p-6 border-b border-slate-100 bg-slate-50/50">
                 <div className="flex flex-col gap-1">
                     <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
@@ -438,21 +438,21 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
                         ICU Collaboration Chat
                     </h2>
                     {patientContext && (
-                        <div className="mt-2 p-4 bg-white rounded-2xl border border-slate-100 shadow-sm space-y-2">
+                        <div className="mt-2 p-4 bg-white rounded-lg border border-slate-100 shadow-sm space-y-2">
                             <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-black text-primary uppercase tracking-widest">
+                                <span className="text-[10px] font-bold text-primary uppercase tracking-widest">
                                     Patient: {patientContext.name}
                                 </span>
-                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-100">
+                                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-100">
                                     ID: #PAT-{patientContext.id.toString().padStart(4, '0')}
                                 </span>
                             </div>
                             <div className="flex items-center justify-between text-[10px]">
                                 <span className="font-bold text-slate-500">
-                                    Diagnosis: <span className="text-slate-900 font-black">{patientContext.diagnosis}</span>
+                                    Diagnosis: <span className="text-slate-900 font-bold">{patientContext.diagnosis}</span>
                                 </span>
                                 <span className="font-bold text-slate-500">
-                                    Age: <span className="text-slate-900 font-black">{patientContext.age} Yrs</span>
+                                    Age: <span className="text-slate-900 font-bold">{patientContext.age} Yrs</span>
                                 </span>
                             </div>
                         </div>
@@ -499,8 +499,8 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
 
                                     <div className={`relative max-w-[75%] px-3 py-1.5 shadow-sm text-sm group
                                         ${isMe
-                                            ? 'bg-[#d9fdd3] text-slate-900 rounded-2xl rounded-tr-none'
-                                            : 'bg-white text-slate-900 rounded-2xl rounded-tl-none'
+                                            ? 'bg-[#d9fdd3] text-slate-900 rounded-lg rounded-tr-none'
+                                            : 'bg-white text-slate-900 rounded-lg rounded-tl-none'
                                         }
                                     `}>
                                         {/* Tail Pseudo-element simulation (CSS borders are tricky in inline styles, keeping simple rounded corners for now which looks modern enough) */}
@@ -602,7 +602,7 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
                         type="button"
                         variant={isRecording ? "destructive" : "ghost"}
                         size="icon"
-                        className={`rounded-full transition-all duration-300 ${isRecording ? 'animate-pulse scale-110 shadow-red-500/20 shadow-lg' : 'text-muted-foreground hover:text-primary hover:bg-white'}`}
+                        className={`rounded-full transition-all duration-300 ${isRecording ? 'animate-pulse scale-110 shadow-lg' : 'text-muted-foreground hover:text-primary hover:bg-white'}`}
                         onClick={isRecording ? stopRecording : startRecording}
                         title={isRecording ? "Stop Recording" : "Voice Message / Dictate"}
                     >
@@ -617,7 +617,7 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
                     <Button
                         type="submit"
                         size="icon"
-                        className="rounded-full h-11 w-11 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all active:scale-95"
+                        className="rounded-full h-11 w-11 bg-primary hover:bg-primary/90 shadow-lg transition-all"
                         disabled={(!newMessage.trim() && !selectedImage && !audioBlob) || uploading || isRecording}
                         title="Send Message"
                     >
@@ -630,7 +630,7 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
                 <DialogContent className="sm:max-w-md bg-black/90 border-slate-800 text-white">
                     <div className="flex flex-col items-center space-y-4">
                         <h3 className="text-lg font-bold">Take Photo</h3>
-                        <div className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border-2 border-slate-700">
+                        <div className="relative w-full aspect-video bg-black rounded-lg overflow-hidden border-2 border-slate-700">
                             <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover"></video>
                             <canvas ref={canvasRef} className="hidden"></canvas>
                         </div>
@@ -765,17 +765,17 @@ const ChatSheet = ({ patientContext, customButton }: ChatSheetProps) => {
             <SheetTrigger asChild>
                 <div className="relative">
                     {customButton ? customButton : (
-                        <Button variant="outline" className="w-full flex items-center justify-center gap-4 bg-white/40 backdrop-blur-xl border border-white/20 hover:bg-white/60 hover:border-primary/50 hover:shadow-2xl hover:shadow-primary/10 hover:-translate-y-0.5 transition-all duration-500 shadow-sm rounded-2xl h-14 px-6 text-slate-700 active:scale-[0.98] group">
+                        <Button variant="outline" className="w-full flex items-center justify-center gap-4 bg-white/40 backdrop-blur-xl border border-white/20 hover:bg-white/60 hover:border-primary/50 hover:shadow-2xl transition-all duration-500 shadow-sm rounded-lg h-14 px-6 text-slate-700 group">
                             <div className="p-2.5 bg-primary/10 rounded-xl group-hover:bg-primary/20 transition-all duration-500">
                                 <MessageSquare className="w-4 h-4 text-primary" />
                             </div>
-                            <span className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-600 group-hover:text-slate-900 transition-colors whitespace-nowrap">
+                            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-600 group-hover:text-slate-900 transition-colors whitespace-nowrap">
                                 Clinical Chat
                             </span>
                         </Button>
                     )}
                     {unreadCount > 0 && (
-                        <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-rose-500 text-[11px] font-black text-white shadow-[0_0_15px_rgba(244,63,94,0.4)] ring-4 ring-white animate-in zoom-in duration-500">
+                        <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-rose-500 text-[11px] font-bold text-white shadow-[0_0_15px_rgba(244,63,94,0.4)] ring-4 ring-white animate-in zoom-in duration-500">
                             {unreadCount > 9 ? '9+' : unreadCount}
                         </span>
                     )}

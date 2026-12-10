@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 
 interface User {
     doctor_id: number;
@@ -21,17 +21,20 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [user, setUser] = useState<User | null>(null);
-    const [token, setToken] = useState<string | null>(null);
-
-    useEffect(() => {
-        const savedToken = localStorage.getItem('token');
+    // Restore the session synchronously so ProtectedRoute does not bounce a
+    // signed-in user to /login on page reload before an effect could run.
+    const [token, setToken] = useState<string | null>(() =>
+        localStorage.getItem('user') ? localStorage.getItem('token') : null
+    );
+    const [user, setUser] = useState<User | null>(() => {
         const savedUser = localStorage.getItem('user');
-        if (savedToken && savedUser) {
-            setToken(savedToken);
-            setUser(JSON.parse(savedUser));
+        if (!savedUser || !localStorage.getItem('token')) return null;
+        try {
+            return JSON.parse(savedUser) as User;
+        } catch {
+            return null;
         }
-    }, []);
+    });
 
     const login = (token: string, user: User) => {
         setToken(token);

@@ -86,36 +86,20 @@ const Login = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-emerald-50/30 to-slate-100 p-3 md:p-4 relative overflow-hidden">
-            {/* Grid Background Pattern */}
-            <div
-                className="absolute inset-0 opacity-[0.15]"
-                style={{
-                    backgroundImage: `
-                        linear-gradient(to right, rgb(148 163 184 / 0.3) 1px, transparent 1px),
-                        linear-gradient(to bottom, rgb(148 163 184 / 0.3) 1px, transparent 1px)
-                    `,
-                    backgroundSize: '40px 40px'
-                }}
-            />
+        <div className="min-h-screen flex items-center justify-center bg-slate-50 p-3 md:p-4 relative overflow-hidden">
 
-            {/* Background Decorative Elements */}
-            <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl -mr-48 -mt-48" />
-            <div className="absolute bottom-0 left-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl -ml-48 -mb-48" />
-
-            <Card className="w-full max-w-md relative bg-white/80 backdrop-blur-xl border-slate-200/60 shadow-2xl shadow-slate-200/50">
+            <Card className="w-full max-w-md relative bg-white border-slate-200/60 shadow-md">
                 <CardHeader className="space-y-3 pb-6">
                     <div className="flex items-center justify-center mb-2">
                         <div className="relative">
-                            <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/20 to-primary/20 rounded-2xl blur-xl" />
-                            <div className="relative bg-gradient-to-br from-emerald-50 to-primary/10 p-4 rounded-2xl border border-emerald-200/50 shadow-lg">
+                            <div className="relative bg-primary/5 p-4 rounded-lg border border-primary/20">
                                 <img src="/eye logo.png" alt="e-Vilochan" className="w-10 h-10" />
                             </div>
                         </div>
                     </div>
                     <div className="text-center space-y-1">
-                        <h2 className="text-sm font-bold text-blue-600 tracking-[0.3em]"><span className="text-[11px]">e</span>-Vilochan</h2>
-                        <CardTitle className="text-3xl text-center font-black tracking-tight text-slate-900">
+                        <h2 className="text-sm font-bold text-primary tracking-[0.3em]"><span className="text-[11px]">e</span>-Vilochan</h2>
+                        <CardTitle className="text-3xl text-center font-bold tracking-tight text-slate-900">
                             Clinical Login
                         </CardTitle>
                     </div>
@@ -132,7 +116,7 @@ const Login = () => {
                                 placeholder="doctor@hospital.com"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="h-12 bg-white border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 shadow-sm"
+                                className="h-12 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm"
                                 required
                             />
                         </div>
@@ -141,7 +125,7 @@ const Login = () => {
                                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Password</label>
                                 <Link
                                     to="/forgot-password"
-                                    className="text-xs text-emerald-600 hover:text-emerald-700 font-bold hover:underline transition-colors"
+                                    className="text-xs text-primary hover:text-primary/80 font-bold hover:underline transition-colors"
                                 >
                                     Forgot password?
                                 </Link>
@@ -150,14 +134,14 @@ const Login = () => {
                                 type="password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="h-12 bg-white border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 shadow-sm"
+                                className="h-12 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm"
                                 required
                             />
                         </div>
                         <div className="space-y-4 pt-2">
-                            <div className="bg-gradient-to-br from-slate-50 to-emerald-50/30 p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-                                <span className="text-xs font-black text-slate-500 flex items-center gap-2 mb-3 uppercase tracking-wider">
-                                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                            <div className="bg-slate-50 p-4 rounded-lg border border-slate-200/80 shadow-sm">
+                                <span className="text-xs font-bold text-slate-500 flex items-center gap-2 mb-3 uppercase tracking-wider">
+                                    <ShieldCheck className="w-4 h-4 text-primary" />
                                     Security Verification
                                 </span>
                                 <div className="flex items-center gap-3">
@@ -181,7 +165,7 @@ const Login = () => {
                                         variant="outline"
                                         size="icon"
                                         onClick={generateCaptcha}
-                                        className="h-14 w-14 border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition-all shadow-sm"
+                                        className="h-14 w-14 border-2 border-slate-200 hover:border-primary hover:bg-primary/5 transition-all shadow-sm"
                                         title="Refresh CAPTCHA"
                                     >
                                         <RefreshCw className="w-5 h-5 text-slate-600" />
@@ -194,7 +178,7 @@ const Login = () => {
                                     placeholder="Type the characters above"
                                     value={captchaInput}
                                     onChange={(e) => setCaptchaInput(e.target.value)}
-                                    className="text-center font-bold text-lg h-12 bg-white border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 shadow-sm"
+                                    className="text-center font-bold text-lg h-12 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm"
                                     required
                                 />
                                 <p className="text-xs text-slate-500 text-center font-medium">
@@ -206,7 +190,7 @@ const Login = () => {
                     <CardFooter className="flex flex-col space-y-5 pt-2">
                         <Button
                             type="submit"
-                            className="w-full h-12 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 text-white font-bold text-base shadow-lg shadow-emerald-500/30 hover:shadow-xl hover:shadow-emerald-500/40 transition-all hover:scale-[1.02] active:scale-95"
+                            className="w-full h-12 bg-primary hover:bg-primary text-white font-bold text-base hover:shadow-sm transition-all"
                             disabled={isLoading}
                         >
                             {isLoading ? (
@@ -223,7 +207,7 @@ const Login = () => {
                         </Button>
                         <p className="text-sm text-center text-slate-600 font-medium">
                             Don't have an account?{" "}
-                            <Link to="/register" className="text-emerald-600 hover:text-emerald-700 font-bold hover:underline transition-colors">
+                            <Link to="/register" className="text-primary hover:text-primary/80 font-bold hover:underline transition-colors">
                                 Register your Account
                             </Link>
                         </p>
