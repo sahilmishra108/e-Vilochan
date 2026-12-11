@@ -79,8 +79,36 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME || 'vitalview',
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0
+  queueLimit: 0,
+  enableKeepAlive: true,
+  // Hosted MySQL (TiDB Cloud, Aiven, ...) requires TLS. Set DB_SSL=true, and
+  // DB_SSL_CA to the provider's CA certificate (PEM) if it isn't publicly trusted.
+  ssl: process.env.DB_SSL === 'true'
+    ? {
+        minVersion: 'TLSv1.2',
+        rejectUnauthorized: true,
+        ...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, '\n') } : {})
+      }
+    : undefined
 });
+
+// Create any missing tables from schema.sql. Every statement is
+// CREATE TABLE IF NOT EXISTS, so this is safe to run on each start.
+async function ensureSchema() {
+  try {
+    const sql = fs.readFileSync(path.resolve(__dirname, 'schema.sql'), 'utf8')
+      .split('\n')
+      .filter(line => !/^\s*(--|CREATE DATABASE|USE\s)/i.test(line))
+      .join('\n');
+    const statements = sql.split(';').map(st => st.trim()).filter(Boolean);
+    for (const statement of statements) {
+      await pool.query(statement);
+    }
+    console.log(`Database schema ready (${statements.length} tables checked).`);
+  } catch (error) {
+    console.error('Database schema check failed:', error.message);
+  }
+}
 
 // Nodemailer Setup
 import nodemailer from 'nodemailer';
@@ -942,6 +970,16 @@ app.get('/', (req, res) => {
   res.send('VitalView Server is running');
 });
 
+// Health check: reports whether the database is reachable.
+app.get('/api/health', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ status: 'ok', database: 'connected' });
+  } catch (error) {
+    res.status(503).json({ status: 'error', database: error.message });
+  }
+});
+
 // Authentication Routes
 // Public API: Get all hospitals
 app.get('/api/public/hospitals', async (req, res) => {
@@ -1742,7 +1780,7 @@ async function extractWithGemini(imageBase64) {
   }
 
   const genAI = new GoogleGenerativeAI(geminiApiKey);
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+  const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || "gemini-flash-latest" });
 
   // Convert base64 to proper format for Gemini
   const imageData = imageBase64.replace(/^data:image\/\w+;base64,/, '');
@@ -2098,6 +2136,7 @@ export default app;
 
 httpServer.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  ensureSchema();
 });
 
 // Delete ICU
