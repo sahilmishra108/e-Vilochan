@@ -3,6 +3,7 @@ services:
     name: e-vilochan-api
     runtime: node
     plan: free
+    region: singapore
     rootDir: server
     branch: main
     buildCommand: npm install
