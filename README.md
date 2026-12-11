@@ -2,6 +2,8 @@
 
 A comprehensive telemedicine platform for real-time patient vital signs monitoring using advanced OCR technology and AI-powered analysis.
 
+**Live:** https://e-vilochan.vercel.app · **API:** https://e-vilochan-api.onrender.com ([health](https://e-vilochan-api.onrender.com/api/health))
+
 ##  Features
 
 - **Patient Records System**: Manage patient admissions, bed assignments, and medical history.
@@ -19,7 +21,8 @@ A comprehensive telemedicine platform for real-time patient vital signs monitori
 | --- | --- |
 | Frontend | React (Vite), TypeScript, Tailwind CSS, shadcn/ui |
 | Backend | Node.js, Express, Socket.io |
-| Database | MySQL |
+| Database | MySQL (TiDB Cloud in production) |
+| Hosting | Vercel (frontend), Render (API) |
 | AI & OCR | Qwen2.5-VL (Hugging Face), Gemini, Groq, Tesseract.js |
 
 ## 🚀 Getting Started
@@ -33,7 +36,7 @@ npm install
 cd server && npm install && cd ..
 ```
 
-Create the database from [`server/schema.sql`](server/schema.sql), then add `server/.env`:
+Create an empty MySQL database, then add `server/.env`. The server creates any missing tables from [`server/schema.sql`](server/schema.sql) when it starts.
 
 ```env
 PORT=4000
@@ -42,6 +45,7 @@ DB_PORT=3306
 DB_USER=...
 DB_PASSWORD=...
 DB_NAME=...
+DB_SSL=false          # true for hosted MySQL such as TiDB Cloud
 JWT_SECRET=...
 HF_ACCESS_TOKEN=...
 GEMINI_API_KEY=...
@@ -62,6 +66,24 @@ Start the frontend (port 8080) and backend (port 4000) together:
 ```bash
 npm run dev
 ```
+
+## ☁️ Deployment
+
+| Part | Host | Config |
+| --- | --- | --- |
+| Frontend (Vite) | Vercel | [`vercel.json`](vercel.json): serves the single-page app |
+| API (Express + Socket.io) | Render, free plan, Singapore | [`render.yaml`](render.yaml): `server/` folder, `npm start` |
+| Database | TiDB Cloud Starter (MySQL-compatible), Singapore | TLS required (`DB_SSL=true`) |
+
+The API runs on Render rather than Vercel because it is a long-running server with Socket.io connections.
+
+**Frontend (Vercel):** import the repo, keep the Vite preset and root `./`, and set `VITE_API_BASE_URL` to the API URL. Every push to `main` redeploys.
+
+**API (Render):** create a Blueprint from this repo. Render reads `render.yaml` and asks for the database and API keys. `JWT_SECRET` is generated automatically. If Render isn't connected to GitHub, start a deploy after each push from **Manual Deploy → Deploy latest commit**.
+
+**Database:** point `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` and `DB_NAME` at your MySQL instance. Tables and migrations run on startup. `GET /api/health` reports whether the database is reachable.
+
+> The free Render instance sleeps after 15 minutes of inactivity, so the first request after a pause can take about 50 seconds.
 
 ## 📁 Project Structure
 
