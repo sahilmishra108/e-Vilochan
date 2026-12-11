@@ -317,8 +317,9 @@ async function checkAndAlert(vital, patientId) {
   }
 }
 
-// Test DB Connection & Auto-Migrate
-pool.getConnection()
+// Create base tables first, then run the column migrations below
+ensureSchema()
+  .then(() => pool.getConnection())
   .then(async (connection) => {
     console.log('Database connected successfully');
 
@@ -2136,7 +2137,6 @@ export default app;
 
 httpServer.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  ensureSchema();
 });
 
 // Delete ICU
