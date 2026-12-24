@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { io } from 'socket.io-client';
+import { connectSocket } from '@/lib/socket';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_BASE_URL } from '@/config';
@@ -29,7 +29,7 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
     const [latestVitals, setLatestVitals] = useState<any>(null);
     const [vitalsHistory, setVitalsHistory] = useState<any[]>([]);
     const [isConnected, setIsConnected] = useState(false);
-    const { authFetch } = useAuth();
+    const { authFetch, token, logout } = useAuth();
     const socketRef = useRef<any>(null);
     const [, setClock] = useState(0);
 
@@ -41,7 +41,7 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
     useEffect(() => {
         if (!patientId) return;
 
-        const socket = io(API_BASE_URL, {
+        const socket = connectSocket(token, logout, {
             reconnectionAttempts: 5,
             timeout: 10000
         });
@@ -83,7 +83,7 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
         return () => {
             socket.disconnect();
         };
-    }, [patientId]);
+    }, [patientId, token]);
 
     const fetchInitialData = async () => {
         if (!patientId) return;

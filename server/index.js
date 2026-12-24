@@ -479,121 +479,166 @@ if (process.env.GROQ_API_KEY && process.env.GROQ_API_KEY.startsWith('gsk_')) {
   console.warn(" GROQ_API_KEY is missing or invalid. AI features (Vitals/SBAR) will be disabled.");
 }
 
+// Live-data access control. Room names are built only from the verified token
+// and from database rows, so one hospital cannot reach another's rooms.
+const toId = (value) => {
+  const id = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+
+// { patient_id, icu_id, hospital_id } if the patient is in this hospital, else null.
+async function findPatient(patientId, hospitalId) {
+  const id = toId(patientId);
+  if (!id) return null;
+  const [rows] = await pool.query(
+    `SELECT p.patient_id, p.icu_id, i.hospital_id
+     FROM patients p JOIN icus i ON p.icu_id = i.icu_id
+     WHERE p.patient_id = ? AND i.hospital_id = ?`,
+    [id, hospitalId]
+  );
+  return rows[0] || null;
+}
+
+// The ICU's ID if it is in this hospital, else null.
+async function findIcu(icuId, hospitalId) {
+  const id = toId(icuId);
+  if (!id) return null;
+  const [rows] = await pool.query('SELECT icu_id FROM icus WHERE icu_id = ? AND hospital_id = ?', [id, hospitalId]);
+  return rows.length ? id : null;
+}
+
+// Who watches a patient's live readings. A socket in several of these rooms gets each event once.
+const liveRooms = ({ patient_id, icu_id, hospital_id }) =>
+  [`patient-${patient_id}`, `icu-${icu_id}`, `hospital-${hospital_id}`];
+
+// Same token as the REST API, sent by clients as `auth: { token }`. Without a
+// valid one the connection is refused, so nothing can be received or sent.
+io.use((socket, next) => {
+  jwt.verify(socket.handshake.auth?.token, JWT_SECRET, (err, user) => {
+    if (err || !toId(user.hospital_id)) return next(new Error('Unauthorized'));
+    socket.data.user = user;
+    next();
+  });
+});
+
 // Socket.io Connection
 io.on('connection', (socket) => {
+  const { doctor_id, hospital_id, name, exp } = socket.data.user;
   console.log('Client connected:', socket.id);
 
-  socket.on('join-patient', (patientId) => {
-    socket.join(`patient-${patientId}`);
-    socket.join(`patient-chat-${patientId}`); // Clinical chat room for this patient
-    console.log(`Socket ${socket.id} joined patient-${patientId} and clinical chat`);
+  // A socket must not outlive its token. (setTimeout cannot wait longer than 2^31 ms.)
+  const expiry = exp && setTimeout(() => socket.disconnect(true), Math.min(exp * 1000 - Date.now() + 1000, 2 ** 31 - 1));
+
+  // Handlers ask the database before relaying, so run them one at a time:
+  // a "stopped" must not overtake the reading sent just before it.
+  let queue = Promise.resolve();
+  const on = (event, handler) => socket.on(event, (payload) => {
+    queue = queue
+      .then(() => handler(payload))
+      .catch((error) => console.error(`Error handling ${event}:`, error));
   });
 
-  socket.on('join-icu', (icuId) => {
-    socket.join(`icu-${icuId}`);
-    socket.join(`icu-chat-${icuId}`); // General ICU chat room
-    console.log(`Socket ${socket.id} joined icu-${icuId} and ICU chat`);
+  const refuse = (event) => console.warn(`Socket ${socket.id}: refused ${event}, not in hospital ${hospital_id}`);
+
+  const join = (...rooms) => {
+    if (!socket.connected) return; // closed while the database was being asked
+    socket.join(rooms);
+    console.log(`Socket ${socket.id} joined ${rooms.join(', ')}`);
+  };
+
+  on('join-patient', async (patientId) => {
+    const patient = await findPatient(patientId, hospital_id);
+    if (!patient) return refuse('join-patient');
+    join(`patient-${patient.patient_id}`, `patient-chat-${patient.patient_id}`);
   });
 
-  socket.on('join-hospital', (hospitalId) => {
-    socket.join(`hospital-${hospitalId}`);
-    console.log(`Socket ${socket.id} joined hospital-${hospitalId} chat`);
+  on('join-icu', async (icuId) => {
+    const icu = await findIcu(icuId, hospital_id);
+    if (!icu) return refuse('join-icu');
+    join(`icu-${icu}`, `icu-chat-${icu}`);
   });
 
-  socket.on('monitoring-started', (data) => {
-    const { hospital_id, icu_id, patient_id, staff_name } = data;
-    console.log(`Monitoring started for Patient ${patient_id} by ${staff_name}`);
+  // Always the token's hospital, whatever ID the client sends.
+  on('join-hospital', () => join(`hospital-${hospital_id}`));
 
-    // Notify all doctors in the ICU or Hospital
-    if (icu_id) {
-      io.to(`icu-${icu_id}`).emit('monitoring-notify', { patient_id, staff_name });
-    } else {
-      io.to(`hospital-${hospital_id}`).emit('monitoring-notify', { patient_id, staff_name });
-    }
+  on('monitoring-started', async (data) => {
+    const patient = await findPatient(data?.patient_id, hospital_id);
+    if (!patient) return refuse('monitoring-started');
+    console.log(`Monitoring started for Patient ${patient.patient_id} by ${name}`);
+
+    // Notify the patient's ICU and hospital-wide users
+    io.to([`icu-${patient.icu_id}`, `hospital-${patient.hospital_id}`])
+      .emit('monitoring-notify', { patient_id: patient.patient_id, staff_name: name });
   });
 
-  socket.on('monitoring-stopped', (data) => {
-    const { patient_id, hospital_id, icu_id } = data;
-    console.log(`Monitoring stopped for Patient ${patient_id}`);
-
-    // Relay to the patient's room so doctors can clear their UI
-    io.to(`patient-${patient_id}`).emit('monitoring-stopped', data);
-
-    // Also relay to Hospital/ICU rooms for MultiPatientMonitor
-    if (icu_id) {
-      io.to(`icu-${icu_id}`).emit('monitoring-stopped', data);
-    }
-    if (hospital_id) {
-      io.to(`hospital-${hospital_id}`).emit('monitoring-stopped', data);
-    }
+  on('monitoring-stopped', async (data) => {
+    const patient = await findPatient(data?.patient_id, hospital_id);
+    if (!patient) return refuse('monitoring-stopped');
+    console.log(`Monitoring stopped for Patient ${patient.patient_id}`);
+    io.to(liveRooms(patient)).emit('monitoring-stopped', patient);
   });
 
-  socket.on('vital-update', (data) => {
-    const { patient_id, hospital_id, icu_id } = data;
-    // Relay vitals to the patient's room for real-time doctor view
-    io.to(`patient-${patient_id}`).emit('vital-update', data);
-
-    // Also relay to Hospital/ICU rooms for MultiPatientMonitor
-    if (icu_id) {
-      io.to(`icu-${icu_id}`).emit('vital-update', data);
-    }
-    if (hospital_id) {
-      io.to(`hospital-${hospital_id}`).emit('vital-update', data);
-    }
+  on('vital-update', async (data) => {
+    const patient = await findPatient(data?.patient_id, hospital_id);
+    if (!patient) return refuse('vital-update');
+    io.to(liveRooms(patient)).emit('vital-update', { ...data, ...patient });
   });
 
-  socket.on('send-message', async (messageData) => {
-    const { hospital_id, icu_id, patient_id, sender_id, content, message_type, image_url } = messageData;
+  on('send-message', async (messageData) => {
+    const { icu_id, patient_id, content, message_type, image_url } = messageData || {};
 
-    try {
-      // Fetch sender details from DB to ensure accurate metadata
-      const [senders] = await pool.query('SELECT name, role FROM doctors WHERE doctor_id = ?', [sender_id]);
-      const sender = senders[0];
-      const sender_name = sender ? sender.name : 'Unknown User';
-      const sender_role = sender ? sender.role : 'Staff';
+    // A patient or ICU named in the message must be one of this hospital's
+    const patient = patient_id ? await findPatient(patient_id, hospital_id) : null;
+    const icuId = icu_id ? await findIcu(icu_id, hospital_id) : null;
+    if ((patient_id && !patient) || (icu_id && !icuId)) return refuse('send-message');
+    const patientId = patient?.patient_id ?? null;
 
-      // Save to database
-      const [result] = await pool.query(
-        'INSERT INTO messages (hospital_id, icu_id, patient_id, sender_id, content, message_type, image_url, is_read) VALUES (?, ?, ?, ?, ?, ?, ?, FALSE)',
-        [hospital_id, icu_id || null, patient_id || null, sender_id, content, message_type || 'text', image_url || null]
-      );
+    // Fetch sender details from DB to ensure accurate metadata
+    const [senders] = await pool.query('SELECT name, role FROM doctors WHERE doctor_id = ?', [doctor_id]);
+    const sender = senders[0];
+    const sender_name = sender ? sender.name : 'Unknown User';
+    const sender_role = sender ? sender.role : 'Staff';
 
-      const newMessage = {
-        message_id: result.insertId,
-        hospital_id,
-        icu_id,
-        patient_id,
-        sender_id,
-        content,
-        message_type: message_type || 'text',
-        image_url: image_url || null,
-        sender_name,
-        sender_role,
-        created_at: new Date()
-      };
+    // Save to database
+    const [result] = await pool.query(
+      'INSERT INTO messages (hospital_id, icu_id, patient_id, sender_id, content, message_type, image_url, is_read) VALUES (?, ?, ?, ?, ?, ?, ?, FALSE)',
+      [hospital_id, icuId, patientId, doctor_id, content, message_type || 'text', image_url || null]
+    );
 
-      // Broadcast logic:
-      // 1. If patient_id is present, it's a patient-specific clinical chat
-      // 2. Otherwise fall back to ICU room or Hospital room
-      if (patient_id) {
-        io.to(`patient-chat-${patient_id}`).emit('receive-message', newMessage);
-        // Also broadcast to ICU/Hospital so global listeners (Dashboard) can notify
-        if (icu_id) {
-          io.to(`icu-chat-${icu_id}`).emit('receive-message', newMessage);
-        } else {
-          io.to(`hospital-${hospital_id}`).emit('receive-message', newMessage);
-        }
-      } else if (icu_id) {
-        io.to(`icu-chat-${icu_id}`).emit('receive-message', newMessage);
+    const newMessage = {
+      message_id: result.insertId,
+      hospital_id,
+      icu_id: icuId,
+      patient_id: patientId,
+      sender_id: doctor_id,
+      content,
+      message_type: message_type || 'text',
+      image_url: image_url || null,
+      sender_name,
+      sender_role,
+      created_at: new Date()
+    };
+
+    // Broadcast logic:
+    // 1. If patientId is present, it's a patient-specific clinical chat
+    // 2. Otherwise fall back to ICU room or Hospital room
+    if (patientId) {
+      io.to(`patient-chat-${patientId}`).emit('receive-message', newMessage);
+      // Also broadcast to ICU/Hospital so global listeners (Dashboard) can notify
+      if (icuId) {
+        io.to(`icu-chat-${icuId}`).emit('receive-message', newMessage);
       } else {
         io.to(`hospital-${hospital_id}`).emit('receive-message', newMessage);
       }
-    } catch (error) {
-      console.error('Error handling send-message:', error);
+    } else if (icuId) {
+      io.to(`icu-chat-${icuId}`).emit('receive-message', newMessage);
+    } else {
+      io.to(`hospital-${hospital_id}`).emit('receive-message', newMessage);
     }
   });
 
   socket.on('disconnect', () => {
+    clearTimeout(expiry);
     console.log('Client disconnected:', socket.id);
   });
 });
@@ -676,7 +721,9 @@ app.delete('/api/messages/:hospitalId', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/messages/mark-read', authenticateToken, async (req, res) => {
-  const { hospitalId, icuId, patientId } = req.body;
+  const { icuId, patientId } = req.body;
+  // From the token: the read receipt below goes to this hospital's room.
+  const hospitalId = req.user.hospital_id;
 
   try {
     let query = 'UPDATE messages SET is_read = TRUE WHERE hospital_id = ? AND is_read = FALSE';
@@ -1942,10 +1989,21 @@ app.post('/api/vitals', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'No data provided' });
     }
 
+    // Readings can be saved, and so shown live, only for this hospital's patients.
+    const patients = new Map();
+    for (const vital of vitalsArray) {
+      const patientId = vital.patient_id || 1;
+      if (patients.has(patientId)) continue;
+      const patient = await findPatient(patientId, hospitalId);
+      if (!patient) return res.status(403).json({ error: 'Patient not found or unauthorized' });
+      patients.set(patientId, patient);
+    }
+
     const connection = await pool.getConnection();
 
     try {
       await connection.beginTransaction();
+      const saved = [];
 
       for (const vital of vitalsArray) {
         const query = `
@@ -1973,7 +2031,7 @@ app.post('/api/vitals', authenticateToken, async (req, res) => {
 
         await connection.query(query, values);
 
-        // Emit real-time update with complete vital data
+        // Real-time update with complete vital data, sent after the commit
         const completeVital = {
           patient_id: patientId,
           hr: values[1],
@@ -1988,17 +2046,20 @@ app.post('/api/vitals', authenticateToken, async (req, res) => {
           created_at: values[10]
         };
 
-        console.log('Emitting vital update:', completeVital);
-        io.emit('vital-update', completeVital);
-        if (patientId) {
-          io.to(`patient-${patientId}`).emit('vital-update', completeVital);
+        saved.push(completeVital);
 
-          // Check for alerts and email doctor
-          checkAndAlert(completeVital, patientId).catch(err => console.error('Error in alert check:', err));
-        }
+        // Check for alerts and email doctor
+        checkAndAlert(completeVital, patientId).catch(err => console.error('Error in alert check:', err));
       }
 
       await connection.commit();
+
+      // Only now: screens reload the history when a reading arrives.
+      for (const reading of saved) {
+        console.log('Emitting vital update:', reading);
+        io.to(liveRooms(patients.get(reading.patient_id))).emit('vital-update', reading);
+      }
+
       res.status(201).json({ message: 'Vitals saved successfully', count: vitalsArray.length });
     } catch (error) {
       await connection.rollback();

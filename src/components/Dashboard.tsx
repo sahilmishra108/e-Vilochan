@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download, RefreshCw, Trash2 } from 'lucide-react';
-import { io } from 'socket.io-client';
+import { connectSocket } from '@/lib/socket';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceArea, ReferenceLine, ResponsiveContainer } from 'recharts';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -72,7 +72,7 @@ const Dashboard = ({ patientId }: DashboardProps) => {
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
   const [, setClock] = useState(0);
-  const { authFetch } = useAuth();
+  const { authFetch, token, user, logout } = useAuth();
   const [extremes, setExtremes] = useState({
     hr: { min: 0, minTime: '', max: 0, maxTime: '' },
     pulse: { min: 0, minTime: '', max: 0, maxTime: '' },
@@ -93,11 +93,12 @@ const Dashboard = ({ patientId }: DashboardProps) => {
     fetchVitalsHistory();
 
     // Connect to Socket.io server
-    const socket = io(API_BASE_URL);
+    const socket = connectSocket(token, logout);
 
-    if (patientId) {
-      socket.emit('join-patient', patientId);
-    }
+    socket.on('connect', () => {
+      if (patientId) socket.emit('join-patient', patientId);
+      else socket.emit('join-hospital', user?.hospital_id); // every patient's readings
+    });
 
     socket.on('vital-update', () => {
       fetchVitalsHistory();
@@ -106,7 +107,7 @@ const Dashboard = ({ patientId }: DashboardProps) => {
     return () => {
       socket.disconnect();
     };
-  }, [patientId]);
+  }, [patientId, token]);
 
   useEffect(() => {
     applyDateFilter();

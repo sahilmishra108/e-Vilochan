@@ -16,7 +16,7 @@ import ConnectWithPatient from "@/components/ConnectWithPatient";
 import { Skeleton } from "@/components/ui/skeleton";
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from "@/contexts/AuthContext";
-import { io } from "socket.io-client";
+import { connectSocket } from "@/lib/socket";
 import { useToast } from "@/components/ui/use-toast";
 import { API_BASE_URL } from '@/config';
 import { bedLabel, formatDate, patientCode } from "@/lib/vitals";
@@ -41,7 +41,7 @@ const DashboardPage = () => {
   const [patient, setPatient] = useState<any>(null);
   const [loadingSBAR, setLoadingSBAR] = useState(false);
   const [sbarData, setSbarData] = useState<string | null>(null);
-  const { user, token } = useAuth();
+  const { user, token, logout } = useAuth();
   const { toast } = useToast();
   const [isEditingSBAR, setIsEditingSBAR] = useState(false);
   const [sbarContent, setSbarContent] = useState("");
@@ -63,14 +63,16 @@ const DashboardPage = () => {
     if (!user) return;
 
     // Global Socket for Notifications
-    const socket = io(API_BASE_URL);
+    const socket = connectSocket(token, logout);
 
     // Join my hospital/ICU rooms to hear messages
-    if (user.icu_id) {
-      socket.emit('join-icu', user.icu_id);
-    } else {
-      socket.emit('join-hospital', user.hospital_id);
-    }
+    socket.on('connect', () => {
+      if (user.icu_id) {
+        socket.emit('join-icu', user.icu_id);
+      } else {
+        socket.emit('join-hospital', user.hospital_id);
+      }
+    });
 
     // Listen for new messages
     socket.on('receive-message', (message: any) => {
@@ -118,7 +120,7 @@ const DashboardPage = () => {
     return () => {
       socket.disconnect();
     };
-  }, [user, toast]);
+  }, [user, token, toast]);
 
   const fetchPatientDetails = async () => {
     try {

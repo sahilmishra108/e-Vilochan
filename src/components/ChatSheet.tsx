@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
-import { io } from "socket.io-client";
+import { connectSocket } from "@/lib/socket";
 import { MessageSquare, Send, Image as ImageIcon, X, Loader2, Mic, StopCircle, Play, Pause, MoreVertical, Trash2, Check, Camera, Smartphone, Download } from "lucide-react";
 import {
     DropdownMenu,
@@ -49,7 +49,7 @@ interface ChatSheetProps {
 }
 
 export const ChatView = ({ patientContext, inSheet = false }: { patientContext?: ChatSheetProps['patientContext']; inSheet?: boolean }) => {
-    const { user, token } = useAuth();
+    const { user, token, logout } = useAuth();
     const { toast } = useToast();
     const [messages, setMessages] = useState<Message[]>([]);
     const [newMessage, setNewMessage] = useState("");
@@ -75,18 +75,20 @@ export const ChatView = ({ patientContext, inSheet = false }: { patientContext?:
         if (!user) return;
 
         // Connect to Socket.io
-        socketRef.current = io(API_BASE_URL);
+        socketRef.current = connectSocket(token, logout);
 
-        if (patientContext?.id) {
-            socketRef.current.emit('join-patient', patientContext.id);
-        } else {
-            const filterIcuId = user.icu_id;
-            if (filterIcuId) {
-                socketRef.current.emit('join-icu', filterIcuId);
+        socketRef.current.on('connect', () => {
+            if (patientContext?.id) {
+                socketRef.current.emit('join-patient', patientContext.id);
             } else {
-                socketRef.current.emit('join-hospital', user.hospital_id);
+                const filterIcuId = user.icu_id;
+                if (filterIcuId) {
+                    socketRef.current.emit('join-icu', filterIcuId);
+                } else {
+                    socketRef.current.emit('join-hospital', user.hospital_id);
+                }
             }
-        }
+        });
 
         socketRef.current.on('receive-message', (message: Message) => {
             setMessages((prev) => [...prev, message]);
@@ -97,7 +99,7 @@ export const ChatView = ({ patientContext, inSheet = false }: { patientContext?:
         return () => {
             socketRef.current?.disconnect();
         };
-    }, [user, patientContext?.icuId]);
+    }, [user, token, patientContext?.icuId]);
 
     useEffect(() => {
         if (scrollRef.current) {
@@ -626,7 +628,7 @@ export const ChatView = ({ patientContext, inSheet = false }: { patientContext?:
 };
 
 const ChatSheet = ({ patientContext, customButton }: ChatSheetProps) => {
-    const { user, token } = useAuth();
+    const { user, token, logout } = useAuth();
     const [unreadCount, setUnreadCount] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
     const isOpenRef = useRef(false);
@@ -643,7 +645,7 @@ const ChatSheet = ({ patientContext, customButton }: ChatSheetProps) => {
         fetchUnreadCount();
 
         // Socket for live updates
-        const socket = io(API_BASE_URL);
+        const socket = connectSocket(token, logout);
         socketRef.current = socket;
 
         const roomId = patientContext?.id
@@ -652,13 +654,15 @@ const ChatSheet = ({ patientContext, customButton }: ChatSheetProps) => {
                 ? `icu-chat-${user.icu_id}`
                 : `hospital-${user.hospital_id}`;
 
-        if (patientContext?.id) {
-            socket.emit('join-patient', patientContext.id);
-        } else if (user.icu_id) {
-            socket.emit('join-icu', user.icu_id);
-        } else {
-            socket.emit('join-hospital', user.hospital_id);
-        }
+        socket.on('connect', () => {
+            if (patientContext?.id) {
+                socket.emit('join-patient', patientContext.id);
+            } else if (user.icu_id) {
+                socket.emit('join-icu', user.icu_id);
+            } else {
+                socket.emit('join-hospital', user.hospital_id);
+            }
+        });
 
         socket.on('receive-message', (message: Message) => {
             if (isOpenRef.current) {
@@ -684,7 +688,7 @@ const ChatSheet = ({ patientContext, customButton }: ChatSheetProps) => {
         return () => {
             socket.disconnect();
         };
-    }, [user, patientContext?.id]);
+    }, [user, token, patientContext?.id]);
 
     const fetchUnreadCount = async () => {
         try {

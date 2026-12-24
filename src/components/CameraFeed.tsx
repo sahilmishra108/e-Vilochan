@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useToast } from '@/hooks/use-toast';
-import { io } from 'socket.io-client';
+import { connectSocket } from '@/lib/socket';
 import { extractVitalsWithOCR, OCRProgress } from '@/lib/ocr';
 import { monitorROIs, VitalsData, ROI } from '@/types/vitals';
 import { useAuth } from '@/contexts/AuthContext';
@@ -39,7 +39,7 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const { toast } = useToast();
-  const { authFetch, token, user } = useAuth();
+  const { authFetch, token, user, logout } = useAuth();
   const socketRef = useRef<any>(null);
 
   // ROI Selection States
@@ -51,12 +51,12 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
 
   useEffect(() => {
     // Initialize global socket
-    socketRef.current = io(API_BASE_URL);
+    socketRef.current = connectSocket(token, logout);
 
     return () => {
       socketRef.current?.disconnect();
     };
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     // Get available cameras

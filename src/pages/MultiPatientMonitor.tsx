@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { io } from "socket.io-client";
+import { connectSocket } from "@/lib/socket";
 import { Card } from "@/components/ui/card";
 import AppHeader from "@/components/AppHeader";
 import { useAuth } from "@/contexts/AuthContext";
@@ -26,12 +26,10 @@ interface Vitals {
     updated_at: Date;
 }
 
-const socket = io(API_BASE_URL);
-
 const MultiPatientMonitor = () => {
     const [patients, setPatients] = useState<Patient[]>([]);
     const [patientVitals, setPatientVitals] = useState<Record<number, Vitals>>({});
-    const { authFetch, user } = useAuth();
+    const { authFetch, user, token, logout } = useAuth();
 
     useEffect(() => {
         // Fetch patients
@@ -49,9 +47,13 @@ const MultiPatientMonitor = () => {
 
         fetchPatients();
 
-        if (user?.hospital_id) {
-            socket.emit('join-hospital', user.hospital_id);
-        }
+        const socket = connectSocket(token, logout);
+
+        socket.on('connect', () => {
+            if (user?.hospital_id) {
+                socket.emit('join-hospital', user.hospital_id);
+            }
+        });
 
         // Socket.IO listeners
         socket.on("vital-update", (data: any) => {
@@ -80,10 +82,9 @@ const MultiPatientMonitor = () => {
         });
 
         return () => {
-            socket.off("vital-update");
-            socket.off("monitoring-stopped");
+            socket.disconnect();
         };
-    }, [user]);
+    }, [user, token]);
 
     const tiles: { key: VitalKey; field: 'hr' | 'spo2' | 'abp' | 'awrr' }[] = [
         { key: 'HR', field: 'hr' },
