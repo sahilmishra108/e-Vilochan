@@ -1,20 +1,20 @@
-
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Home, Camera, Plus, X, Monitor, ChevronRight, Activity } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import {
     Dialog,
     DialogContent,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
     DialogFooter,
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import AppHeader from "@/components/AppHeader";
+import { bedLabel } from "@/lib/vitals";
 import CameraFeed from "@/components/CameraFeed";
 import { useAuth } from "@/contexts/AuthContext";
 import { API_BASE_URL } from '@/config';
@@ -27,6 +27,7 @@ interface ICU {
 interface Patient {
     patient_id: number;
     patient_name: string;
+    bed_number?: string;
     icu_id: number | null;
 }
 
@@ -38,7 +39,6 @@ interface MonitorSlot {
 }
 
 const MultiCameraView = () => {
-    const navigate = useNavigate();
     const [monitors, setMonitors] = useState<MonitorSlot[]>([]);
     const [icus, setIcus] = useState<ICU[]>([]);
     const [patients, setPatients] = useState<Patient[]>([]);
@@ -138,125 +138,88 @@ const MultiCameraView = () => {
         }
     }
 
+    const patientFor = (id: string | null) => patients.find(p => p.patient_id.toString() === id);
+
     return (
-        <div className="min-h-screen bg-background overflow-hidden font-sans selection:bg-primary/20 selection:text-primary">
-            {/* Dynamic Background */}
-            <div className="fixed inset-0 z-0 pointer-events-none">
-                <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:24px_24px] animate-grid-flow"></div>
-                <div className="absolute top-0 left-0 right-0 h-full bg-primary/5"></div>
-            </div>
+        <div className="min-h-screen bg-background">
+            <AppHeader />
 
-            {/* Header */}
-            <header className="relative z-30 bg-white/40 backdrop-blur-xl border-b border-white/20 shadow-sm px-8 py-4">
-                <div className="max-w-[1800px] mx-auto flex items-center justify-between">
-                    <div className="flex items-center gap-4 cursor-pointer" onClick={() => navigate('/')}>
-                        <img
-                            src="/eye logo.png"
-                            alt="e-Vilochan Logo"
-                            className="w-10 h-auto transition-transform duration-500"
-                        />
-                        <div className="flex flex-col">
-                            <h1 className="text-xl font-bold text-slate-800 tracking-tight"><span className="text-[0.8em]">e</span>-Vilochan</h1>
-                            <div className="flex items-center gap-2">
-                                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                <span className="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Live Monitoring</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        <Button
-                            onClick={() => setIsSelectionOpen(true)}
-                            className="bg-primary hover:bg-primary/90 text-white shadow-lg transition-all rounded-xl px-6"
-                        >
-                            Configure Monitors
-                        </Button>
-                        <div className="h-8 w-px bg-slate-200 mx-2"></div>
-                        <Link to="/">
-                            <Button variant="ghost" size="sm" className="hover:bg-primary/10 text-slate-600 transition-all rounded-xl">
-                                <Home className="w-4 h-4 mr-2" />
-                                Exit to Dashboard
-                            </Button>
-                        </Link>
-                    </div>
-                </div>
-            </header>
-
-            {/* Main Content */}
-            <div className="relative z-10 p-6 min-h-[calc(100vh-88px)] overflow-y-auto">
-                {monitors.length === 0 ? (
-                    <div className="h-[60vh] flex flex-col items-center justify-center text-center space-y-6 animate-fade-in-up">
-                        <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center mb-4">
-                            <Monitor className="w-12 h-12 text-primary/60" />
-                        </div>
-                        <h2 className="text-2xl font-bold text-slate-700">No Active Monitors</h2>
-                        <p className="text-slate-500 max-w-md">
-                            Select patients from the list to start real-time Tele-ICU vitals tracking.
+            <main className="px-4 py-5 md:px-6">
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h1 className="text-xl font-semibold">Multi-view monitoring</h1>
+                        <p className="text-sm text-muted-foreground">
+                            {monitors.length} bed{monitors.length === 1 ? '' : 's'} on screen
                         </p>
-                        <Button onClick={() => setIsSelectionOpen(true)} size="lg" className="bg-primary hover:bg-primary/90 shadow-sm transition-all">
-                            Show Monitors
-                        </Button>
                     </div>
+                    <Button size="sm" onClick={() => setIsSelectionOpen(true)}>
+                        <Plus className="mr-2 h-4 w-4" /> Add patients
+                    </Button>
+                </div>
+
+                {monitors.length === 0 ? (
+                    <Card className="px-4 py-20 text-center">
+                        <h2 className="text-base font-semibold">No beds on screen</h2>
+                        <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+                            Add one or more patients to start reading their bedside monitors.
+                        </p>
+                        <Button onClick={() => setIsSelectionOpen(true)} className="mt-4">
+                            Add patients
+                        </Button>
+                    </Card>
                 ) : (
-                    <div className={`grid grid-cols-1 ${monitors.length > 1 ? 'lg:grid-cols-2' : ''} xl:grid-cols-2 2xl:grid-cols-3 gap-8 animate-fade-in-up`}>
-                        {monitors.map((monitor, index) => (
-                            <div key={monitor.id} className="relative group animate-scale-in" style={{ animationDelay: `${index * 0.1}s` }}>
-                                <div className="glass-card glass-border rounded-xl overflow-hidden shadow-md transition-all duration-500">
-                                    <div className="bg-slate-900/40 px-6 py-4 border-b border-white/10 flex justify-between items-center relative z-20">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse border-2 border-emerald-500/30"></div>
-                                            <div className="flex flex-col">
-                                                <span className="font-bold text-slate-800 text-sm tracking-tight leading-none mb-1">
-                                                    {patients.find(p => p.patient_id.toString() === monitor.patientId)?.patient_name}
-                                                </span>
-                                                <span className="text-[10px] text-slate-500 font-mono uppercase tracking-[0.1em]">
-                                                    {icus.find(i => i.icu_id.toString() === monitor.icuId)?.icu_name} • Bed: {monitor.patientId}
-                                                </span>
+                    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
+                        {monitors.map((monitor) => {
+                            const patient = patientFor(monitor.patientId);
+                            return (
+                                <section key={monitor.id} aria-label={patient?.patient_name} className="min-w-0">
+                                    <div className="flex items-center justify-between gap-2 rounded-t-lg border border-b-0 bg-card px-4 py-2.5">
+                                        <div className="min-w-0">
+                                            <div className="truncate text-sm font-semibold">{patient?.patient_name}</div>
+                                            <div className="text-xs text-muted-foreground">
+                                                Bed {bedLabel(patient?.bed_number)} · {icus.find(i => i.icu_id.toString() === monitor.icuId)?.icu_name ?? 'No unit'}
                                             </div>
                                         </div>
-
-                                        <div className="flex items-center gap-2">
-                                            <Link to={`/dashboard?patientId=${monitor.patientId}&tab=dashboard`} target="_blank">
-                                                <Button size="sm" variant="ghost" className="h-8 w-8 p-0 rounded-lg hover:bg-primary/10 text-primary">
-                                                    <Activity className="w-4 h-4" />
-                                                </Button>
-                                            </Link>
+                                        <div className="flex shrink-0 items-center gap-1">
+                                            <Button asChild variant="outline" size="sm">
+                                                <Link to={`/dashboard?patientId=${monitor.patientId}&tab=dashboard`} target="_blank">
+                                                    Open chart
+                                                </Link>
+                                            </Button>
                                             <Button
                                                 variant="ghost"
-                                                size="sm"
-                                                className="h-8 w-8 p-0 rounded-lg hover:bg-rose-500/10 text-rose-500"
+                                                size="icon"
+                                                className="h-9 w-9"
+                                                aria-label={`Remove ${patient?.patient_name} from view`}
                                                 onClick={() => removeMonitor(monitor.id)}
                                             >
-                                                <X className="w-4 h-4" />
+                                                <X className="h-4 w-4" />
                                             </Button>
                                         </div>
                                     </div>
-
-                                    <div className="p-2 bg-slate-950">
-                                        <div className="relative rounded-lg overflow-hidden border border-white/5">
-                                            <CameraFeed patientId={monitor.patientId} />
-                                        </div>
+                                    <div className="[&_.camera-panel]:rounded-t-none">
+                                        <CameraFeed patientId={monitor.patientId} />
                                     </div>
-                                </div>
-                            </div>
-                        ))}
+                                </section>
+                            );
+                        })}
                     </div>
                 )}
-            </div>
+            </main>
 
             {/* Monitor Selection Dialog */}
             <Dialog open={isSelectionOpen} onOpenChange={setIsSelectionOpen}>
-                <DialogContent className="sm:max-w-[500px] bg-white/95 backdrop-blur-xl border-white/20 shadow-md">
+                <DialogContent className="sm:max-w-[500px]">
                     <DialogHeader>
-                        <DialogTitle className="text-2xl font-bold text-slate-800">Select Patients to Monitor</DialogTitle>
+                        <DialogTitle>Add patients to the view</DialogTitle>
                         <DialogDescription>
-                            Choose one or more patients from the list below to add to your monitoring view.
+                            Each patient gets their own camera panel.
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="max-h-[300px] overflow-y-auto space-y-2 py-4 pr-2">
                         {availablePatients.length > 0 && (
-                            <div className="flex items-center space-x-3 p-3 rounded-lg border bg-secondary/20 hover:bg-secondary/20 hover:bg-secondary/30 transition-coors mb-2">
+                            <div className="mb-2 flex items-center space-x-3 rounded-md border bg-muted p-3">
                                 <Checkbox
                                     id="select-all-patients"
                                     checked={selectedPatients.length === availablePatients.length}
@@ -266,7 +229,7 @@ const MultiCameraView = () => {
                                     htmlFor="select-all-patients"
                                     className="text-sm font-medium leading-none cursor-pointer block"
                                 >
-                                    Select All Patients
+                                    Select all
                                 </Label>
                             </div>
                         )}
@@ -277,7 +240,7 @@ const MultiCameraView = () => {
                             </div>
                         ) : (
                             availablePatients.map(patient => (
-                                <div key={patient.patient_id} className="flex items-center space-x-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors">
+                                <div key={patient.patient_id} className="flex items-center space-x-3 rounded-md border bg-card p-3 hover:bg-muted">
                                     <Checkbox
                                         id={`patient-${patient.patient_id}`}
                                         checked={selectedPatients.includes(patient.patient_id.toString())}
@@ -309,9 +272,8 @@ const MultiCameraView = () => {
                         <Button
                             onClick={handleAddSelectedMonitors}
                             disabled={selectedPatients.length === 0}
-                            className="bg-primary hover:bg-primary/90"
                         >
-                            Start Monitoring ({selectedPatients.length})
+                            Add to view ({selectedPatients.length})
                         </Button>
                     </DialogFooter>
                 </DialogContent>

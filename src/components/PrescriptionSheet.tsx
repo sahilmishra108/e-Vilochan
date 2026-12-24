@@ -9,10 +9,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { API_BASE_URL } from '@/config';
-import { Pill, Plus, Trash2, Edit2, Download, Loader2, Save, X, FileDown, Activity, RefreshCw } from "lucide-react";
+import { Pill, Plus, Trash2, Edit2, Download, Loader2, Save, X, FileDown } from "lucide-react";
+import { formatDate, formatTime } from "@/lib/vitals";
 import { useToast } from "@/components/ui/use-toast";
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -264,240 +264,167 @@ export const PrescriptionView = ({ patientId, patientName, hospitalName }: { pat
         }
     };
 
+    const prescriber = (name?: string) => (!name ? '—' : /^dr\b/i.test(name) ? name : `Dr. ${name}`);
+
     return (
-        <div className="flex flex-col h-full bg-white/40 backdrop-blur-xl rounded-xl border border-white/20 shadow-md overflow-hidden">
-            <div className="p-8 border-b border-slate-100 bg-slate-50 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full -mr-16 -mt-16 blur-3xl" />
-                <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="space-y-1.5">
-                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-100/50 mb-1">
-                            <Pill className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Clinical Record</span>
-                        </div>
-                        <h2 className="text-2xl font-bold tracking-tight text-slate-900 leading-none">
-                            Medical Prescription
-                        </h2>
-                        <p className="text-sm text-slate-500 font-medium">
-                            Managed medications for <span className="text-slate-900 font-bold">{patientName}</span>
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={handleDownloadPDF}
-                            disabled={downloading}
-                            className="h-9 px-4 text-xs font-bold bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-sm transition-all rounded-lg gap-2"
-                        >
-                            {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5 text-slate-500" />}
-                            Download PDF
+        <div className="flex h-full flex-col overflow-hidden rounded-lg border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+                <div>
+                    <h2 className="text-base font-semibold">Prescriptions</h2>
+                    <p className="text-xs text-muted-foreground">{patientName}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={handleDownloadPDF} disabled={downloading}>
+                        {downloading ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <FileDown className="mr-2 h-3.5 w-3.5" />}
+                        PDF
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleExportFHIR} disabled={exporting}>
+                        {exporting ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-2 h-3.5 w-3.5" />}
+                        Export FHIR
+                    </Button>
+                    {isDoctor && !isAdding && (
+                        <Button size="sm" onClick={() => setIsAdding(true)}>
+                            <Plus className="mr-2 h-3.5 w-3.5" /> Add medication
                         </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={handleExportFHIR}
-                            disabled={exporting}
-                            className="h-9 px-4 text-xs font-bold bg-emerald-50 border-emerald-100 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-200 shadow-sm transition-all rounded-lg gap-2"
-                        >
-                            {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5 text-emerald-600" />}
-                            Export FHIR
-                        </Button>
-                    </div>
+                    )}
                 </div>
             </div>
 
-            <div className="flex-1 flex flex-col min-h-0">
+            <div className="flex min-h-0 flex-1 flex-col overflow-auto">
                 {isAdding && isDoctor && (
-                    <div className="p-8 bg-slate-50 border-b border-slate-100 space-y-6 animate-in slide-in-from-top duration-300">
+                    <form onSubmit={handleSubmit} className="space-y-3 border-b bg-muted p-4">
                         <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                                {editingId ? 'Edit Dosage' : 'New Medicine entry'}
-                            </h3>
-                            <Button variant="ghost" size="sm" onClick={resetForm} className="h-8 w-8 p-0 rounded-full hover:bg-slate-200">
-                                <X className="w-4 h-4 text-slate-500" />
+                            <h3 className="text-sm font-semibold">{editingId ? 'Edit medication' : 'New medication'}</h3>
+                            <Button type="button" variant="ghost" size="icon" onClick={resetForm} className="h-8 w-8" aria-label="Close form">
+                                <X className="h-4 w-4" />
                             </Button>
                         </div>
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Medication Name</label>
-                                    <Input
-                                        placeholder="e.g. Paracetamol"
-                                        className="bg-white border-slate-200 focus:border-emerald-500 h-11"
-                                        value={formData.medication_name}
-                                        onChange={e => setFormData({ ...formData, medication_name: e.target.value })}
-                                        required
-                                    />
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-1.5">
-                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Dosage</label>
-                                        <Input
-                                            placeholder="500mg"
-                                            className="bg-white border-slate-200 focus:border-emerald-500 h-11"
-                                            value={formData.dosage}
-                                            onChange={e => setFormData({ ...formData, dosage: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Frequency</label>
-                                        <Input
-                                            placeholder="1-0-1"
-                                            className="bg-white border-slate-200 focus:border-emerald-500 h-11"
-                                            value={formData.frequency}
-                                            onChange={e => setFormData({ ...formData, frequency: e.target.value })}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="space-y-1.5">
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Clinical Instructions</label>
-                                <Textarea
-                                    placeholder="Take after meals..."
-                                    className="bg-white border-slate-200 focus:border-emerald-500 min-h-[100px] resize-none"
-                                    value={formData.instructions}
-                                    onChange={e => setFormData({ ...formData, instructions: e.target.value })}
+                        <div className="grid gap-3 sm:grid-cols-4">
+                            <div className="space-y-1.5 sm:col-span-2">
+                                <label htmlFor="rx-name" className="text-sm font-medium">Medication</label>
+                                <Input
+                                    id="rx-name"
+                                    placeholder="e.g. Paracetamol"
+                                    className="bg-card"
+                                    value={formData.medication_name}
+                                    onChange={e => setFormData({ ...formData, medication_name: e.target.value })}
+                                    required
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Attach medical Reference (Image)</label>
-                                <div className="flex items-center gap-4">
-                                    <div className="flex-1">
-                                        <Input
-                                            type="file"
-                                            accept="image/*"
-                                            onChange={handleImageUpload}
-                                            className="bg-white border-slate-200 focus:border-emerald-500 h-11"
-                                        />
+                                <label htmlFor="rx-dose" className="text-sm font-medium">Dose</label>
+                                <Input
+                                    id="rx-dose"
+                                    placeholder="500 mg"
+                                    className="bg-card"
+                                    value={formData.dosage}
+                                    onChange={e => setFormData({ ...formData, dosage: e.target.value })}
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label htmlFor="rx-frequency" className="text-sm font-medium">Frequency</label>
+                                <Input
+                                    id="rx-frequency"
+                                    placeholder="1-0-1"
+                                    className="bg-card"
+                                    value={formData.frequency}
+                                    onChange={e => setFormData({ ...formData, frequency: e.target.value })}
+                                />
+                            </div>
+                        </div>
+                        <div className="space-y-1.5">
+                            <label htmlFor="rx-instructions" className="text-sm font-medium">Instructions</label>
+                            <Textarea
+                                id="rx-instructions"
+                                placeholder="e.g. After meals"
+                                className="min-h-[72px] resize-none bg-card"
+                                value={formData.instructions}
+                                onChange={e => setFormData({ ...formData, instructions: e.target.value })}
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <label htmlFor="rx-image" className="text-sm font-medium">Reference image <span className="font-normal text-muted-foreground">(optional)</span></label>
+                            <div className="flex items-center gap-3">
+                                <Input id="rx-image" type="file" accept="image/*" onChange={handleImageUpload} className="bg-card" />
+                                {formData.image_url && (
+                                    <div className="flex shrink-0 items-center gap-1">
+                                        <img src={formData.image_url} alt="Reference" className="h-10 w-10 rounded-md border object-cover" />
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            className="h-8 w-8"
+                                            aria-label="Remove image"
+                                            onClick={() => setFormData({ ...formData, image_url: '' })}
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </Button>
                                     </div>
-                                    {formData.image_url && (
-                                        <div className="relative h-11 w-11 rounded-lg border border-slate-200 overflow-hidden bg-white">
-                                            <img src={formData.image_url} alt="Reference" className="w-full h-full object-cover" />
-                                            <button
-                                                type="button"
-                                                onClick={() => setFormData({ ...formData, image_url: '' })}
-                                                className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity"
-                                            >
-                                                <X className="w-4 h-4 text-white" />
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
+                                )}
                             </div>
-                            <div className="flex justify-end gap-3">
-                                <Button type="button" variant="outline" onClick={resetForm} className="rounded-full px-6 font-bold">Cancel</Button>
-                                <Button type="submit" className="bg-slate-900 hover:bg-slate-800 text-white font-bold h-11 px-8 rounded-full shadow-lg">
-                                    <Save className="w-4 h-4 mr-2" />
-                                    {editingId ? 'Update Medication' : 'Save Prescription'}
-                                </Button>
-                            </div>
-                        </form>
-                    </div>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                            <Button type="button" variant="outline" onClick={resetForm}>Cancel</Button>
+                            <Button type="submit">
+                                <Save className="mr-2 h-4 w-4" />
+                                {editingId ? 'Update medication' : 'Save prescription'}
+                            </Button>
+                        </div>
+                    </form>
                 )}
 
-                <ScrollArea className="flex-1 p-8">
-                    {loading ? (
-                        <div className="flex items-center justify-center h-60">
-                            <Loader2 className="w-8 h-8 animate-spin text-slate-200" />
-                        </div>
-                    ) : prescriptions.length === 0 ? (
-                        <div className="text-center py-24 px-10">
-                            <div className="bg-white/50 shadow-sm border border-slate-100 w-24 h-24 rounded-xl flex items-center justify-center mx-auto mb-6 transform rotate-12 glow-emerald">
-                                <Pill className="w-12 h-12 text-slate-200" />
-                            </div>
-                            <h3 className="text-slate-900 font-bold text-lg mb-2">No active records</h3>
-                            <p className="text-slate-400 text-sm max-w-[200px] mx-auto leading-relaxed italic">The patient currently has no active clinical prescriptions.</p>
-                            {isDoctor && !isAdding && (
-                                <Button
-                                    onClick={() => setIsAdding(true)}
-                                    variant="outline"
-                                    className="mt-8 rounded-full border-dashed border-2 px-8 font-bold"
-                                >
-                                    Authorize First Medication
-                                </Button>
-                            )}
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            {isDoctor && !isAdding && (
-                                <button
-                                    onClick={() => setIsAdding(true)}
-                                    className="h-full min-h-[180px] border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-4 hover:border-emerald-500 hover:bg-emerald-50/50 transition-all group"
-                                >
-                                    <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center group-hover:bg-emerald-100 transition-colors">
-                                        <Plus className="w-6 h-6 text-slate-400 group-hover:text-emerald-600" />
-                                    </div>
-                                    <span className="text-xs font-bold uppercase tracking-widest text-slate-400 group-hover:text-emerald-700">Add New Entry</span>
-                                </button>
-                            )}
+                {loading ? (
+                    <div className="flex h-40 items-center justify-center">
+                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    </div>
+                ) : prescriptions.length === 0 ? (
+                    <p className="px-4 py-12 text-center text-sm text-muted-foreground">No medications recorded for this patient.</p>
+                ) : (
+                    <table className="w-full text-sm">
+                        <thead className="border-b text-left text-xs text-muted-foreground">
+                            <tr>
+                                <th className="px-4 py-2 font-medium">Medication</th>
+                                <th className="px-4 py-2 font-medium">Dose</th>
+                                <th className="px-4 py-2 font-medium">Frequency</th>
+                                <th className="hidden px-4 py-2 font-medium md:table-cell">Prescribed</th>
+                                {isDoctor && <th className="px-4 py-2"><span className="sr-only">Actions</span></th>}
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y">
                             {prescriptions.map((p) => (
-                                <div key={p.prescription_id} className="group relative bg-white border border-slate-100 rounded-xl p-6 shadow-sm hover:shadow-sm hover:border-emerald-200/50 transition-all duration-300">
-                                    <div className="flex items-start justify-between mb-4 gap-3">
-                                        <div className="space-y-1.5 flex-1 min-w-0">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h4 className="font-bold text-slate-900 text-xl tracking-tight break-words">
-                                                    {p.medication_name}
-                                                </h4>
-                                                <span className="text-[10px] bg-emerald-50 text-emerald-600 border border-emerald-100 px-2.5 py-1 rounded-full uppercase tracking-widest font-bold flex items-center gap-1 whitespace-nowrap">
-                                                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                                    Active
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <div className="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-md">
-                                                    <Activity className="w-3.5 h-3.5 text-slate-400" />
-                                                    <span className="text-xs font-bold text-slate-600 tracking-tight">{p.dosage}</span>
-                                                </div>
-                                                <div className="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-md">
-                                                    <RefreshCw className="w-3.5 h-3.5 text-slate-400" />
-                                                    <span className="text-xs font-bold text-slate-600 tracking-tight">{p.frequency}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {isDoctor && (
-                                            <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 flex-shrink-0">
-                                                <Button variant="ghost" size="icon" className="h-10 w-10 flex-shrink-0 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl" onClick={() => handleEdit(p)}>
-                                                    <Edit2 className="w-4 h-4" />
-                                                </Button>
-                                                <Button variant="ghost" size="icon" className="h-10 w-10 flex-shrink-0 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl" onClick={() => handleDelete(p.prescription_id)}>
-                                                    <Trash2 className="w-4 h-4" />
-                                                </Button>
-                                            </div>
+                                <tr key={p.prescription_id} className="align-top">
+                                    <td className="px-4 py-3">
+                                        <div className="font-medium">{p.medication_name}</div>
+                                        {p.instructions && <div className="text-xs text-muted-foreground">{p.instructions}</div>}
+                                        {p.image_url && (
+                                            <button type="button" onClick={() => window.open(p.image_url!, '_blank')} className="mt-1 text-xs font-medium text-primary hover:underline">
+                                                View reference image
+                                            </button>
                                         )}
-                                    </div>
-                                    {p.instructions && (
-                                        <div className="bg-slate-50 border border-slate-100 rounded-lg p-4 mb-4">
-                                            <p className="text-xs text-slate-500 font-medium leading-relaxed italic">
-                                                “{p.instructions}”
-                                            </p>
-                                        </div>
-                                    )}
-
-                                    {p.image_url && (
-                                        <div className="mt-4 rounded-xl overflow-hidden border border-slate-100 bg-slate-50 mb-4">
-                                            <img
-                                                src={p.image_url}
-                                                alt="Prescription Reference"
-                                                className="w-full h-auto max-h-48 object-cover transition-transform cursor-pointer"
-                                                onClick={() => window.open(p.image_url!, '_blank')}
-                                            />
-                                        </div>
-                                    )}
-
-                                    <div className="flex items-center justify-between border-t border-slate-50 pt-4 mt-auto">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-6 h-6 rounded-lg bg-emerald-100 flex items-center justify-center text-[10px] font-bold text-emerald-700 uppercase">
-                                                {p.doctor_name?.charAt(0) || 'D'}
+                                    </td>
+                                    <td className="px-4 py-3">{p.dosage || '—'}</td>
+                                    <td className="px-4 py-3">{p.frequency || '—'}</td>
+                                    <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">
+                                        <div>{formatDate(p.created_at)}, {formatTime(p.created_at)}</div>
+                                        <div className="text-xs">{prescriber(p.doctor_name)}</div>
+                                    </td>
+                                    {isDoctor && (
+                                        <td className="px-2 py-2">
+                                            <div className="flex justify-end gap-1">
+                                                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit ${p.medication_name}`} onClick={() => handleEdit(p)}>
+                                                    <Edit2 className="h-4 w-4" />
+                                                </Button>
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label={`Delete ${p.medication_name}`} onClick={() => handleDelete(p.prescription_id)}>
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
                                             </div>
-                                            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Dr. {p.doctor_name}</span>
-                                        </div>
-                                        <span className="text-[10px] text-slate-400 font-bold">{new Date(p.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                                    </div>
-                                </div>
+                                        </td>
+                                    )}
+                                </tr>
                             ))}
-                        </div>
-                    )}
-                </ScrollArea>
+                        </tbody>
+                    </table>
+                )}
             </div>
         </div>
     );

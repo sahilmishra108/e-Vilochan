@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import {
     Sheet,
     SheetContent,
+    SheetDescription,
     SheetHeader,
     SheetTitle,
     SheetTrigger,
@@ -11,19 +12,18 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { io } from "socket.io-client";
-import { MessageSquare, Send, Image as ImageIcon, X, Loader2, Mic, StopCircle, Play, Pause, MoreVertical, Trash2, Check, CheckCheck, Camera, Smartphone, Download } from "lucide-react";
+import { MessageSquare, Send, Image as ImageIcon, X, Loader2, Mic, StopCircle, Play, Pause, MoreVertical, Trash2, Check, Camera, Smartphone, Download } from "lucide-react";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 import { useToast } from "@/components/ui/use-toast";
 import { API_BASE_URL } from '@/config';
+import { formatDateTime, patientCode } from '@/lib/vitals';
 
 interface Message {
     message_id: number;
@@ -48,7 +48,7 @@ interface ChatSheetProps {
     customButton?: React.ReactNode;
 }
 
-export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['patientContext'] }) => {
+export const ChatView = ({ patientContext, inSheet = false }: { patientContext?: ChatSheetProps['patientContext']; inSheet?: boolean }) => {
     const { user, token } = useAuth();
     const { toast } = useToast();
     const [messages, setMessages] = useState<Message[]>([]);
@@ -430,81 +430,54 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
     };
 
     return (
-        <div className="flex flex-col h-full bg-white/40 backdrop-blur-xl rounded-xl border border-white/20 shadow-md overflow-hidden">
-            <div className="p-6 border-b border-slate-100 bg-slate-50/50">
-                <div className="flex flex-col gap-1">
-                    <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
-                        <MessageSquare className="w-5 h-5 text-primary" />
-                        ICU Collaboration Chat
-                    </h2>
+        <div className="flex h-full flex-col overflow-hidden rounded-lg border bg-card">
+            <div className={`flex items-center justify-between gap-3 border-b px-4 py-3 ${inSheet ? 'pr-12' : ''}`}>
+                <div className="min-w-0">
+                    <h2 className="text-base font-semibold">Team chat</h2>
                     {patientContext && (
-                        <div className="mt-2 p-4 bg-white rounded-lg border border-slate-100 shadow-sm space-y-2">
-                            <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-bold text-primary uppercase tracking-widest">
-                                    Patient: {patientContext.name}
-                                </span>
-                                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-100">
-                                    ID: #PAT-{patientContext.id.toString().padStart(4, '0')}
-                                </span>
-                            </div>
-                            <div className="flex items-center justify-between text-[10px]">
-                                <span className="font-bold text-slate-500">
-                                    Diagnosis: <span className="text-slate-900 font-bold">{patientContext.diagnosis}</span>
-                                </span>
-                                <span className="font-bold text-slate-500">
-                                    Age: <span className="text-slate-900 font-bold">{patientContext.age} Yrs</span>
-                                </span>
-                            </div>
-                        </div>
+                        <p className="truncate text-xs text-muted-foreground">
+                            {patientContext.name} · {patientCode(patientContext.id)}
+                        </p>
                     )}
                 </div>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="rounded-full hover:bg-slate-200 text-slate-500">
-                            <MoreVertical className="w-5 h-5" />
+                        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Chat options">
+                            <MoreVertical className="h-4 w-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Chat Options</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={clearChat} className="text-red-600 focus:text-red-600 focus:bg-red-50">
-                            <Trash2 className="w-4 h-4 mr-2" />
-                            Clear Chat
+                        <DropdownMenuItem onClick={clearChat} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete chat history
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
 
-            <ScrollArea className="flex-1 p-4 bg-[#efe7dd] relative" ref={scrollRef}>
-                {/* WhatsApp Doodle Background Pattern Overlay */}
-                <div className="absolute inset-0 opacity-[0.06] bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')] pointer-events-none bg-repeat"></div>
-
+            <ScrollArea className="relative flex-1 bg-muted p-4" ref={scrollRef}>
                 {loading ? (
-                    <div className="flex items-center justify-center h-full min-h-[400px]">
-                        <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+                    <div className="flex h-full min-h-[240px] items-center justify-center">
+                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     </div>
                 ) : (
-                    <div className="space-y-2 relative z-10 pb-4">
+                    <div className="space-y-2 pb-4">
+                        {messages.length === 0 && (
+                            <p className="py-12 text-center text-sm text-muted-foreground">No messages yet.</p>
+                        )}
                         {messages.map((msg, idx) => {
                             const isMe = msg.sender_id === user?.doctor_id;
                             const showTail = idx === 0 || messages[idx - 1].sender_id !== msg.sender_id;
 
                             return (
-                                <div key={idx} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} ${showTail ? 'mt-2' : 'mt-0.5'} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
+                                <div key={idx} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} ${showTail ? 'mt-2' : 'mt-0.5'}`}>
                                     {!isMe && showTail && (
-                                        <span className="text-[10px] font-bold text-slate-500 ml-2 mb-0.5 px-1">
+                                        <span className="mb-0.5 px-1 text-xs font-medium text-muted-foreground">
                                             {msg.sender_name}
                                         </span>
                                     )}
 
-                                    <div className={`relative max-w-[75%] px-3 py-1.5 shadow-sm text-sm group
-                                        ${isMe
-                                            ? 'bg-[#d9fdd3] text-slate-900 rounded-lg rounded-tr-none'
-                                            : 'bg-white text-slate-900 rounded-lg rounded-tl-none'
-                                        }
-                                    `}>
-                                        {/* Tail Pseudo-element simulation (CSS borders are tricky in inline styles, keeping simple rounded corners for now which looks modern enough) */}
-
+                                    <div className={`group relative max-w-[75%] rounded-lg border px-3 py-1.5 text-sm ${isMe ? 'border-primary/20 bg-accent' : 'bg-card'}`}>
                                         {msg.message_type === 'image' && msg.image_url && (
                                             <div className="mb-1 mt-1 overflow-hidden rounded-lg group/img relative">
                                                 <img src={msg.image_url} alt="Shared" className="max-w-full h-auto object-cover" />
@@ -526,9 +499,8 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
 
                                         <div className="flex flex-wrap items-end gap-x-2 relative z-10">
                                             {msg.content && <span className="leading-relaxed whitespace-pre-wrap">{msg.content}</span>}
-                                            <span className="text-[9px] text-slate-500 min-w-[40px] text-right ml-auto flex items-center justify-end gap-0.5 mt-1 h-3 self-end">
-                                                {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
-                                                {isMe && <CheckCheck className="w-3 h-3 text-blue-500" />}
+                                            <span className="ml-auto self-end text-[11px] text-muted-foreground">
+                                                {formatDateTime(msg.created_at)}
                                             </span>
                                         </div>
                                     </div>
@@ -539,13 +511,13 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
                 )}
             </ScrollArea>
 
-            <div className="p-3 bg-[#f0f2f5] border-t border-slate-200 space-y-3 z-20">
+            <div className="space-y-3 border-t p-3">
                 {selectedImage && (
                     <div className="relative inline-block">
-                        <img src={selectedImage} alt="Preview" className="h-20 w-auto rounded-lg border-2 border-primary/20 shadow-md" />
+                        <img src={selectedImage} alt="Preview" className="h-20 w-auto rounded-md border" />
                         <button
                             onClick={() => setSelectedImage(null)}
-                            className="absolute -top-2 -right-2 p-1 bg-destructive text-white rounded-full shadow-lg hover:bg-destructive/90 transition-colors"
+                            className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 text-destructive-foreground hover:bg-destructive/90"
                             title="Remove image"
                         >
                             <X className="w-3 h-3" />
@@ -553,11 +525,12 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
                     </div>
                 )}
                 {audioUrl && (
-                    <div className="relative inline-flex items-center gap-2 bg-white border border-slate-200 rounded-full px-4 py-2 shadow-sm">
+                    <div className="relative inline-flex items-center gap-2 rounded-md border bg-card px-3 py-2">
                         <audio controls src={audioUrl} className="h-6 w-32" />
                         <button
                             onClick={() => { setAudioBlob(null); setAudioUrl(null); }}
-                            className="p-1 rounded-full hover:bg-slate-100 text-slate-500"
+                            className="rounded-full p-1 text-muted-foreground hover:bg-muted"
+                            title="Remove recording"
                         >
                             <X className="w-4 h-4" />
                         </button>
@@ -579,9 +552,9 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="rounded-full text-muted-foreground hover:text-primary hover:bg-white"
+                                className="text-muted-foreground"
                                 disabled={uploading || isRecording}
-                                title="Attach Image"
+                                title="Attach image" aria-label="Attach image"
                             >
                                 {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ImageIcon className="w-5 h-5" />}
                             </Button>
@@ -589,11 +562,11 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
                         <DropdownMenuContent align="end" side="top">
                             <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
                                 <Smartphone className="w-4 h-4 mr-2" />
-                                From Device
+                                From this device
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={startCamera}>
                                 <Camera className="w-4 h-4 mr-2" />
-                                Take Photo
+                                Take photo
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -602,24 +575,25 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
                         type="button"
                         variant={isRecording ? "destructive" : "ghost"}
                         size="icon"
-                        className={`rounded-full transition-all duration-300 ${isRecording ? 'animate-pulse scale-110 shadow-lg' : 'text-muted-foreground hover:text-primary hover:bg-white'}`}
+                        className={isRecording ? '' : 'text-muted-foreground'}
                         onClick={isRecording ? stopRecording : startRecording}
-                        title={isRecording ? "Stop Recording" : "Voice Message / Dictate"}
+                        title={isRecording ? "Stop recording" : "Voice message or dictation"}
+                        aria-label={isRecording ? "Stop recording" : "Voice message or dictation"}
                     >
                         {isRecording ? <StopCircle className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
                     </Button>
                     <Input
                         placeholder="Type a message..."
-                        className="flex-1 bg-white border-slate-200 focus:border-primary/50 focus:ring-primary/20 rounded-full h-11"
+                        className="flex-1"
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
                     />
                     <Button
                         type="submit"
                         size="icon"
-                        className="rounded-full h-11 w-11 bg-primary hover:bg-primary/90 shadow-lg transition-all"
                         disabled={(!newMessage.trim() && !selectedImage && !audioBlob) || uploading || isRecording}
-                        title="Send Message"
+                        title="Send message"
+                        aria-label="Send message"
                     >
                         <Send className="w-5 h-5" />
                     </Button>
@@ -627,18 +601,19 @@ export const ChatView = ({ patientContext }: { patientContext?: ChatSheetProps['
             </div>
             {/* Camera Dialog */}
             <Dialog open={isCameraOpen} onOpenChange={(open) => !open && stopCamera()}>
-                <DialogContent className="sm:max-w-md bg-black/90 border-slate-800 text-white">
+                <DialogContent className="border-slate-800 bg-slate-950 text-white sm:max-w-md">
                     <div className="flex flex-col items-center space-y-4">
-                        <h3 className="text-lg font-bold">Take Photo</h3>
+                        <DialogTitle className="text-base">Take photo</DialogTitle>
+                        <DialogDescription className="sr-only">Capture a photo to send in the chat</DialogDescription>
                         <div className="relative w-full aspect-video bg-black rounded-lg overflow-hidden border-2 border-slate-700">
                             <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover"></video>
                             <canvas ref={canvasRef} className="hidden"></canvas>
                         </div>
                         <div className="flex justify-center gap-4 w-full">
-                            <Button variant="outline" onClick={stopCamera} className="rounded-full bg-transparent text-white border-white/20 hover:bg-white/10">
+                            <Button variant="outline" onClick={stopCamera} className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white">
                                 Cancel
                             </Button>
-                            <Button onClick={capturePhoto} className="rounded-full bg-white text-black hover:bg-white/90 px-8">
+                            <Button onClick={capturePhoto} className="bg-white px-8 text-black hover:bg-white/90">
                                 <Camera className="w-4 h-4 mr-2" />
                                 Capture
                             </Button>
@@ -765,24 +740,21 @@ const ChatSheet = ({ patientContext, customButton }: ChatSheetProps) => {
             <SheetTrigger asChild>
                 <div className="relative">
                     {customButton ? customButton : (
-                        <Button variant="outline" className="w-full flex items-center justify-center gap-4 bg-white/40 backdrop-blur-xl border border-white/20 hover:bg-white/60 hover:border-primary/50 hover:shadow-2xl transition-all duration-500 shadow-sm rounded-lg h-14 px-6 text-slate-700 group">
-                            <div className="p-2.5 bg-primary/10 rounded-xl group-hover:bg-primary/20 transition-all duration-500">
-                                <MessageSquare className="w-4 h-4 text-primary" />
-                            </div>
-                            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-600 group-hover:text-slate-900 transition-colors whitespace-nowrap">
-                                Clinical Chat
-                            </span>
+                        <Button variant="outline" size="sm">
+                            <MessageSquare className="mr-2 h-4 w-4" /> Team chat
                         </Button>
                     )}
                     {unreadCount > 0 && (
-                        <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-rose-500 text-[11px] font-bold text-white shadow-[0_0_15px_rgba(244,63,94,0.4)] ring-4 ring-white animate-in zoom-in duration-500">
+                        <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-destructive-foreground ring-2 ring-card">
                             {unreadCount > 9 ? '9+' : unreadCount}
                         </span>
                     )}
                 </div>
             </SheetTrigger>
-            <SheetContent className="w-[400px] sm:w-[540px] p-0 bg-transparent border-none">
-                <ChatView patientContext={patientContext} />
+            <SheetContent className="w-full border-none bg-transparent p-0 sm:w-[540px] sm:max-w-[540px]">
+                <SheetTitle className="sr-only">Team chat</SheetTitle>
+                <SheetDescription className="sr-only">Messages between the care team</SheetDescription>
+                <ChatView patientContext={patientContext} inSheet />
             </SheetContent>
         </Sheet>
     );

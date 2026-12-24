@@ -1,12 +1,24 @@
 import { useState, useEffect, useRef } from 'react';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Activity, RefreshCw, AlertTriangle, Loader2 } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { io } from 'socket.io-client';
-import VitalCard from './VitalCard';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_BASE_URL } from '@/config';
+import { VITALS, VitalKey, axisTicks, formatTime, isOutOfRange, minutesSince, referenceText, timeSince, vitalFlag } from '@/lib/vitals';
+
+/** Cameras send every 3-30 s, so two quiet minutes means the values are old. */
+const STALE_AFTER_MINUTES = 2;
+
+// Channel colours as on a bedside monitor. Out-of-range values get a label as well.
+const CHANNELS: { key: VitalKey; fields: [string, string]; colour: string }[] = [
+    { key: 'HR', fields: ['hr', 'HR'], colour: 'text-rose-400' },
+    { key: 'SpO2', fields: ['spo2', 'SpO2'], colour: 'text-cyan-400' },
+    { key: 'ABP', fields: ['abp', 'ABP'], colour: 'text-emerald-400' },
+    { key: 'awRR', fields: ['awrr', 'awRR'], colour: 'text-purple-400' },
+    { key: 'EtCO2', fields: ['etco2', 'EtCO2'], colour: 'text-emerald-400' },
+    { key: 'Pulse', fields: ['pulse', 'Pulse'], colour: 'text-slate-200' },
+    { key: 'PAP', fields: ['pap', 'PAP'], colour: 'text-amber-400' },
+];
 
 interface DoctorRealTimeVitalsProps {
     patientId: string | null;
@@ -19,6 +31,12 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
     const [isConnected, setIsConnected] = useState(false);
     const { authFetch } = useAuth();
     const socketRef = useRef<any>(null);
+    const [, setClock] = useState(0);
+
+    useEffect(() => {
+        const timer = setInterval(() => setClock((n) => n + 1), 15_000);
+        return () => clearInterval(timer);
+    }, []);
 
     useEffect(() => {
         if (!patientId) return;
@@ -38,10 +56,10 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
         socket.on('vital-update', (newVital: any) => {
             if (newVital.patient_id?.toString() === patientId?.toString()) {
                 console.log("DoctorRealTimeVitals: Received update", newVital);
-                setLatestVitals(newVital);
+                setLatestVitals({ ...newVital, receivedAt: Date.now() });
                 setVitalsHistory(prev => {
                     const newHistory = [...prev, {
-                        time: new Date().toLocaleTimeString(),
+                        time: new Date().toLocaleTimeString('en-GB'),
                         HR: newVital.hr || newVital.HR,
                         SpO2: newVital.spo2 || newVital.SpO2
                     }];
@@ -82,7 +100,7 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
                     if (now - lastUpdateTime < 30000) {
                         setLatestVitals(latest);
                         const history = data.slice(0, 30).reverse().map((v: any) => ({
-                            time: new Date(v.created_at).toLocaleTimeString(),
+                            time: new Date(v.created_at).toLocaleTimeString('en-GB'),
                             HR: v.hr || v.HR,
                             SpO2: v.spo2 || v.SpO2
                         }));
@@ -103,187 +121,87 @@ const DoctorRealTimeVitals = ({ patientId, patientData }: DoctorRealTimeVitalsPr
     }, [patientId]);
 
     if (!patientId) {
-        return (
-            <Card className="p-12 text-center bg-white/40 backdrop-blur-md border-white/20 rounded-xl">
-                <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
-                <h3 className="text-xl font-bold">No Patient Selected</h3>
-                <p className="text-muted-foreground">Please select a patient to view real-time analytics.</p>
-            </Card>
-        );
+        return <p className="py-12 text-center text-sm text-muted-foreground">Select a patient to see live readings.</p>;
     }
 
+    const updatedAt = latestVitals ? latestVitals.receivedAt ?? latestVitals.created_at : null;
+    const isStale = updatedAt ? minutesSince(updatedAt) >= STALE_AFTER_MINUTES : false;
+    const status = !isConnected ? 'Disconnected' : !latestVitals ? 'Waiting for the bedside camera' : isStale ? 'No recent data' : 'Live';
+    const liveTicks = axisTicks(vitalsHistory.flatMap((v) => [v.HR, v.SpO2]), 60, 100, 20);
+
     return (
-        <div className="space-y-6 animate-fade-in">
-            {/* Live ECG Monitor HUD */}
-            <Card className="p-0 overflow-hidden bg-slate-950 border-slate-800 shadow-md rounded-xl md:rounded-xl border-2 md:border-4">
-                <div className="bg-slate-900/50 px-4 md:px-10 py-5 md:py-7 border-b border-slate-800">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
-                        {/* Col 1: Status */}
-                        <div className="flex items-center gap-6">
-                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${isConnected ? 'bg-emerald-500/10 text-emerald-500' : 'bg-slate-800 text-slate-500'} border border-white/5`}>
-                                <Activity className="w-6 h-6" />
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <span className={`w-3 h-3 rounded-full ${isConnected ? (latestVitals ? 'bg-emerald-500 animate-pulse' : 'bg-blue-500') : 'bg-slate-700'} shadow-[0_0_10px_rgba(0,0,0,0.5)]`}></span>
-                                <span className="text-xl font-bold text-slate-100 tracking-tight">
-                                    {isConnected ? (latestVitals ? 'LIVE MONITORING' : 'REAL TIME MONITORING') : 'SYSTEM OFFLINE'}
-                                </span>
-                            </div>
-                        </div>
+        <section aria-label={`Live readings for ${patientData?.patient_name ?? 'patient'}`} className="overflow-hidden rounded-lg border bg-slate-950 text-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-2.5">
+                <div className="flex items-center gap-2 text-sm font-medium" role="status">
+                    <span className={`h-2 w-2 rounded-full ${status === 'Live' ? 'bg-emerald-500' : isStale || !isConnected ? 'bg-amber-500' : 'bg-slate-500'}`} />
+                    {status}
+                </div>
+                <div className="flex items-center gap-3 text-xs text-slate-400">
+                    {updatedAt && <span>Updated {formatTime(updatedAt)} · {timeSince(updatedAt)}</span>}
+                    <button type="button" onClick={fetchInitialData} className="rounded p-1.5 hover:bg-slate-800 hover:text-slate-100" aria-label="Refresh">
+                        <RefreshCw className="h-4 w-4" />
+                    </button>
+                </div>
+            </div>
 
-                        {/* Col 2: Utilities */}
-                        <div className="flex items-center lg:justify-end gap-4">
-                            <div className="px-4 py-2 bg-slate-800/80 rounded-xl border border-slate-700 shadow-inner">
-                                <span className="text-sm font-mono font-bold text-slate-300 uppercase tracking-tighter">BED {patientData?.bed_number?.toString().replace(/Bed\s*/i, '') || 'N/A'}</span>
-                            </div>
-                            <Button variant="ghost" size="icon" onClick={fetchInitialData} className="w-10 h-10 text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/5 rounded-xl border border-slate-800 transition-all">
-                                <RefreshCw className="w-4 h-4" />
-                            </Button>
-                        </div>
+            {isStale && (
+                <p className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-300">
+                    These values are old. Check the bedside monitor.
+                </p>
+            )}
 
-                        {/* Row 2: Patient Info */}
-                        <div className="lg:col-span-2 pt-4 md:pt-6 mt-2 border-t border-slate-800/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div className="flex items-baseline gap-3 md:gap-4 overflow-hidden">
-                                <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-white tracking-tighter uppercase truncate">{patientData?.patient_name || 'Unknown Patient'}</h1>
-                                <span className="text-sm md:text-lg font-mono font-bold text-slate-500 tracking-widest opacity-60">#{patientData?.patient_id?.toString().padStart(4, '0')}</span>
-                            </div>
-                            <div className="flex items-center text-slate-400 font-bold tracking-tight text-[10px] md:text-sm">
-                                <span>{patientData?.icu_name || 'General ICU'}</span>
-                            </div>
+            {!latestVitals ? (
+                <p className="px-4 py-20 text-center text-sm text-slate-400">
+                    Readings appear here when ward staff start analysis at the bedside.
+                </p>
+            ) : (
+                <>
+                    <div className="grid grid-cols-2 gap-px bg-slate-800 md:grid-cols-4">
+                        {CHANNELS.map(({ key, fields, colour }) => {
+                            const value = latestVitals[fields[0]] ?? latestVitals[fields[1]] ?? null;
+                            const flag = vitalFlag(key, value);
+                            return (
+                                <div key={key} className="bg-slate-950 p-4">
+                                    <div className="flex min-h-5 items-center justify-between gap-2 text-xs text-slate-400">
+                                        <span>{VITALS[key].name} <span className="text-slate-500">{VITALS[key].unit}</span></span>
+                                        {isOutOfRange(flag) && (
+                                            <span className="rounded bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                                                {flag === 'high' ? 'High' : 'Low'}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className={`mt-1 text-4xl font-semibold tabular-nums ${colour}`}>{value ?? '—'}</div>
+                                    <div className="mt-1 text-[11px] text-slate-500">Ref {referenceText(key)}</div>
+                                </div>
+                            );
+                        })}
+                        <div className="bg-slate-950" />
+                    </div>
+
+                    <div className="border-t border-slate-800 p-4">
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                            <span>Recent heart rate and SpO₂ readings</span>
+                            <span className="flex gap-4">
+                                <span className="text-rose-400">HR</span>
+                                <span className="text-cyan-400">SpO₂</span>
+                            </span>
+                        </div>
+                        <div className="h-52">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={vitalsHistory} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
+                                    <CartesianGrid stroke="#1e293b" vertical={false} />
+                                    <XAxis dataKey="time" stroke="#64748b" fontSize={11} tickLine={false} minTickGap={40} />
+                                    <YAxis stroke="#64748b" fontSize={11} tickLine={false} ticks={liveTicks} domain={[liveTicks[0], liveTicks[liveTicks.length - 1]]} />
+                                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: 6, fontSize: 12, color: '#f8fafc' }} />
+                                    <Line type="linear" dataKey="HR" stroke="#fb7185" strokeWidth={2} dot={false} isAnimationActive={false} />
+                                    <Line type="linear" dataKey="SpO2" name="SpO₂" stroke="#22d3ee" strokeWidth={2} dot={false} isAnimationActive={false} />
+                                </LineChart>
+                            </ResponsiveContainer>
                         </div>
                     </div>
-                </div>
-
-                <div className="p-8">
-                    {!latestVitals && isConnected && (
-                        <div className="flex flex-col items-center justify-center py-24 gap-6">
-                            <div className="relative">
-                                <Loader2 className="w-12 h-12 text-primary/40 animate-spin" />
-                                <div className="absolute inset-0 blur-xl bg-primary/20 animate-pulse"></div>
-                            </div>
-                            <div className="text-center">
-                                <p className="text-slate-400 font-bold uppercase tracking-widest text-sm">Awaiting Clinical Broadcast</p>
-                                <p className="text-slate-600 text-[10px] mt-2 font-medium">Monitoring will start automatically when staff initiates analysis</p>
-                            </div>
-                        </div>
-                    )}
-
-                    {latestVitals && (
-                        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 md:gap-8">
-                            {/* Main Waveform Area */}
-                            <div className="lg:col-span-3 space-y-4 md:space-y-6">
-                                <div className="relative bg-slate-900/50 rounded-lg border border-slate-800 p-4 md:p-6 h-[250px] md:h-[400px]">
-                                    <div className="absolute top-4 left-6 z-10 flex items-center gap-2">
-                                        <div className="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></div>
-                                        <span className="text-[10px] font-bold text-rose-500 uppercase tracking-[0.2em]">HR Waveform</span>
-                                    </div>
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <AreaChart data={vitalsHistory}>
-                                            <defs>
-                                                <linearGradient id="colorHR" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3} />
-                                                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
-                                                </linearGradient>
-                                                <linearGradient id="colorSpO2" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.3} />
-                                                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
-                                                </linearGradient>
-                                            </defs>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={true} />
-                                            <XAxis dataKey="time" hide />
-                                            <YAxis domain={['dataMin - 10', 'dataMax + 10']} hide />
-                                            <Tooltip
-                                                contentStyle={{
-                                                    backgroundColor: '#0f172a',
-                                                    borderRadius: '12px',
-                                                    border: '1px solid #1e293b',
-                                                    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
-                                                    fontSize: '11px',
-                                                    color: '#f8fafc'
-                                                }}
-                                            />
-                                            <Area
-                                                type="monotone"
-                                                dataKey="HR"
-                                                stroke="#f43f5e"
-                                                strokeWidth={3}
-                                                fillOpacity={1}
-                                                fill="url(#colorHR)"
-                                                isAnimationActive={false}
-                                            />
-                                            <Area
-                                                type="monotone"
-                                                dataKey="SpO2"
-                                                stroke="#06b6d4"
-                                                strokeWidth={3}
-                                                fillOpacity={1}
-                                                fill="url(#colorSpO2)"
-                                                isAnimationActive={false}
-                                            />
-                                        </AreaChart>
-                                    </ResponsiveContainer>
-                                    {/* Scan Line Effect */}
-                                    <div className="absolute top-0 right-0 bottom-0 w-px bg-primary/20 shadow-[0_0_15px_rgba(var(--primary),0.5)] z-20 animate-[scan-line_4s_linear_infinite]"></div>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-                                    <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg">
-                                        <span className="text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest">ABP Systemic</span>
-                                        <div className="text-xl md:text-2xl font-mono font-bold text-emerald-400 mt-1">{latestVitals.abp || latestVitals.ABP || '--/--'}</div>
-                                        <div className="text-[8px] text-slate-600 mt-0.5 md:mt-1 uppercase font-bold">mmHg • Invasive</div>
-                                    </div>
-                                    <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg">
-                                        <span className="text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest">PAP Pulmonary</span>
-                                        <div className="text-xl md:text-2xl font-mono font-bold text-amber-400 mt-1">{latestVitals.pap || latestVitals.PAP || '--/--'}</div>
-                                        <div className="text-[8px] text-slate-600 mt-0.5 md:mt-1 uppercase font-bold">mmHg • Arterial</div>
-                                    </div>
-                                    <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg">
-                                        <span className="text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest">awRR Rate</span>
-                                        <div className="text-xl md:text-2xl font-mono font-bold text-purple-400 mt-1">{latestVitals.awrr || latestVitals.awRR || '--'}</div>
-                                        <div className="text-[8px] text-slate-600 mt-0.5 md:mt-1 uppercase font-bold">/min • Resp</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Lateral Vitals Grid */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-                                <div className="bg-rose-500/10 border border-rose-500/20 p-5 md:p-6 rounded-lg flex flex-col items-center justify-center">
-                                    <span className="text-[9px] md:text-[10px] font-bold text-rose-400 uppercase tracking-widest mb-1">Heart Rate</span>
-                                    <div className="text-4xl md:text-5xl lg:text-6xl font-mono font-bold text-rose-500 tabular-nums animate-pulse">
-                                        {latestVitals.hr || latestVitals.HR || '--'}
-                                    </div>
-                                    <span className="text-[10px] md:text-xs font-bold text-rose-400/60 mt-1">BPM</span>
-                                </div>
-
-                                <div className="bg-cyan-500/10 border border-cyan-500/20 p-5 md:p-6 rounded-lg flex flex-col items-center justify-center">
-                                    <span className="text-[9px] md:text-[10px] font-bold text-cyan-400 uppercase tracking-widest mb-1">Oxygen Saturation</span>
-                                    <div className="text-4xl md:text-5xl lg:text-6xl font-mono font-bold text-cyan-500 tabular-nums">
-                                        {latestVitals.spo2 || latestVitals.SpO2 || '--'}%
-                                    </div>
-                                    <span className="text-[10px] md:text-xs font-bold text-cyan-400/60 mt-1">SpO2</span>
-                                </div>
-
-                                <div className="bg-emerald-500/10 border border-emerald-500/20 p-5 md:p-6 rounded-lg flex flex-col items-center justify-center">
-                                    <span className="text-[9px] md:text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-1">Capnography</span>
-                                    <div className="text-3xl md:text-4xl font-mono font-bold text-emerald-500 tabular-nums">
-                                        {latestVitals.etco2 || latestVitals.EtCO2 || '--'}
-                                    </div>
-                                    <span className="text-[10px] md:text-xs font-bold text-emerald-400/60 mt-1">EtCO2 mmHg</span>
-                                </div>
-
-                                <div className="bg-slate-900 border border-slate-800 p-5 md:p-6 rounded-lg flex flex-col items-center justify-center">
-                                    <span className="text-[9px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Pulse Rate</span>
-                                    <div className="text-3xl md:text-4xl font-mono font-bold text-slate-300 tabular-nums">
-                                        {latestVitals.pulse || latestVitals.Pulse || '--'}
-                                    </div>
-                                    <span className="text-[10px] md:text-xs font-bold text-slate-500/60 mt-1">bpm</span>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                </div>
-            </Card>
-        </div>
+                </>
+            )}
+        </section>
     );
 };
 

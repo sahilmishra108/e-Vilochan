@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_BASE_URL } from '@/config';
 
+import { patientCode } from '@/lib/vitals';
 interface DeletePatientDialogProps {
     patientId: number;
     patientName: string;
@@ -62,38 +63,26 @@ const DeletePatientDialog = ({ patientId, patientName, onPatientDeleted }: Delet
         <AlertDialog open={open} onOpenChange={setOpen}>
             <AlertDialogTrigger asChild>
                 <Button
-                    variant="destructive"
+                    variant="ghost"
                     size="sm"
-                    className="gap-2"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 >
-                    Discharge Patient
+                    Discharge
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle className="text-2xl font-bold text-red-600">
-                        Discharge Patient?
-                    </AlertDialogTitle>
-                    <AlertDialogDescription className="space-y-3 pt-2">
-                        <p className="text-base">
-                            You are about to discharge and remove record for:
-                        </p>
-                        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                            <p className="font-bold text-lg text-red-900">{patientName}</p>
-                            <p className="text-sm text-red-700">Patient ID: #{patientId}</p>
+                    <AlertDialogTitle>Discharge and delete record?</AlertDialogTitle>
+                    <AlertDialogDescription asChild>
+                        <div className="space-y-3 text-sm text-muted-foreground">
+                            <p>
+                                <span className="font-semibold text-foreground">{patientName}</span> · {patientCode(patientId)}
+                            </p>
+                            <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive">
+                                Discharging here permanently deletes the patient's details, all vital sign readings, the bed
+                                assignment and the medical history. This cannot be undone. Export anything you need first.
+                            </p>
                         </div>
-                        <div className="bg-yellow-50 border border-yellow-300 rounded-lg p-4 space-y-2">
-                            <p className="font-semibold text-yellow-900">This action will delete:</p>
-                            <ul className="list-disc list-inside text-sm text-yellow-800 space-y-1">
-                                <li>Patient demographic information</li>
-                                <li>All vital signs records</li>
-                                <li>Bed assignment</li>
-                                <li>Complete medical history</li>
-                            </ul>
-                        </div>
-                        <p className="text-base font-bold text-red-600">
-                            This action cannot be undone!
-                        </p>
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -104,9 +93,9 @@ const DeletePatientDialog = ({ patientId, patientName, onPatientDeleted }: Delet
                             handleDelete();
                         }}
                         disabled={loading}
-                        className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
-                        {loading ? 'Discharging...' : 'Yes, Discharge'}
+                        {loading ? 'Deleting…' : 'Discharge and delete'}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

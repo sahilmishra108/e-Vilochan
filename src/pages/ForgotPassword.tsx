@@ -1,17 +1,15 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
-import { Mail, ArrowLeft, RefreshCw } from 'lucide-react';
+import AuthShell from '@/components/AuthShell';
 import { API_BASE_URL } from '@/config';
 
 const ForgotPassword = () => {
     const [email, setEmail] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
-    const navigate = useNavigate();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -28,7 +26,7 @@ const ForgotPassword = () => {
 
             if (response.ok) {
                 toast({
-                    title: "Request Sent",
+                    title: "Request sent",
                     description: data.message,
                 });
                 // Optional: redirect to login or show success state
@@ -51,69 +49,28 @@ const ForgotPassword = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4 relative overflow-hidden">
-
-            <Card className="w-full max-w-md relative bg-white border-slate-200/60 shadow-md">
-                <CardHeader className="space-y-3 pb-6">
-                    <div className="flex items-center justify-center mb-2">
-                        <div className="relative">
-                            <div className="relative bg-primary/5 p-4 rounded-lg border border-primary/20">
-                                <img src="/eye logo.png" alt="e-Vilochan" className="w-10 h-10" />
-                            </div>
-                        </div>
-                    </div>
-                    <div className="text-center space-y-1">
-                        <h2 className="text-sm font-bold text-primary tracking-[0.3em]">e-Vilochan</h2>
-                        <CardTitle className="text-3xl font-bold tracking-tight text-slate-900">
-                            Forgot Password
-                        </CardTitle>
-                    </div>
-                    <CardDescription className="text-center text-slate-600 font-medium">
-                        Enter your email address and we'll send you a link to reset your password.
-                    </CardDescription>
-                </CardHeader>
-                <form onSubmit={handleSubmit}>
-                    <CardContent className="space-y-4">
-                        <div className="space-y-2">
-                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Email Address</label>
-                            <Input
-                                type="email"
-                                placeholder="doctor@hospital.com"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                className="h-12 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm"
-                                required
-                            />
-                        </div>
-                    </CardContent>
-                    <CardFooter className="flex flex-col space-y-5 pt-2">
-                        <Button
-                            type="submit"
-                            className="w-full h-12 bg-primary hover:bg-primary text-white font-bold text-base hover:shadow-sm transition-all"
-                            disabled={isLoading}
-                        >
-                            {isLoading ? (
-                                <span className="flex items-center gap-2">
-                                    <RefreshCw className="w-4 h-4 animate-spin text-white" />
-                                    Sending...
-                                </span>
-                            ) : (
-                                <span className="flex items-center gap-2">
-                                    <Mail className="w-4 h-4" />
-                                    Send Reset Link
-                                </span>
-                            )}
-                        </Button>
-                        <Link
-                            to="/login"
-                            className="text-sm text-primary hover:text-primary/80 font-bold hover:underline transition-colors flex items-center gap-2 justify-center"
-                        >
-                            <ArrowLeft className="w-4 h-4" /> Back to Login
-                        </Link>
-                    </CardFooter>
-                </form>
-            </Card>
-        </div>
+        <AuthShell title="Reset your password" description="We'll email you a reset link">
+            <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                    <label htmlFor="email" className="text-sm font-medium">Email</label>
+                    <Input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="name@hospital.org"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                    />
+                </div>
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading ? 'Sending…' : 'Send reset link'}
+                </Button>
+                <p className="text-center text-sm">
+                    <Link to="/login" className="font-medium text-primary hover:underline">Back to sign in</Link>
+                </p>
+            </form>
+        </AuthShell>
     );
 };
 

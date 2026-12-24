@@ -68,18 +68,18 @@ const AddICUDialog = ({ onICUAdded }: AddICUDialogProps) => {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg transition-all rounded-full gap-2">
-                    <PlusCircle className="w-5 h-5" />
+                <Button size="sm" className="gap-2">
+                    <PlusCircle className="h-4 w-4" />
                     Add ICU
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px] bg-white/95 backdrop-blur-xl border-white/20 shadow-md">
+            <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
-                    <DialogTitle className="text-2xl font-bold bg-clip-text text-transparent bg-primary">
-                        Add New ICU
+                    <DialogTitle>
+                        Add ICU
                     </DialogTitle>
                     <DialogDescription>
-                        Create a new Intensive Care Unit to manage patients.
+                        Name the unit and say where it is.
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-6 mt-4">
@@ -87,7 +87,7 @@ const AddICUDialog = ({ onICUAdded }: AddICUDialogProps) => {
                         <div className="grid gap-2">
                             <Label htmlFor="icu_name" className="flex items-center gap-2">
                                 <Building2 className="w-4 h-4 text-primary" />
-                                ICU Name
+                                ICU name
                             </Label>
                             <Input
                                 id="icu_name"
@@ -96,7 +96,7 @@ const AddICUDialog = ({ onICUAdded }: AddICUDialogProps) => {
                                 value={formData.icu_name}
                                 onChange={handleChange}
                                 required
-                                className="bg-white/50 border-input focus:border-primary/50"
+
                             />
                         </div>
                         <div className="grid gap-2">
@@ -110,7 +110,7 @@ const AddICUDialog = ({ onICUAdded }: AddICUDialogProps) => {
                                 placeholder="e.g. Floor 2, Building A"
                                 value={formData.location}
                                 onChange={handleChange}
-                                className="bg-white/50 border-input focus:border-primary/50"
+
                             />
                         </div>
                     </div>

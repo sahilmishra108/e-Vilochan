@@ -2,119 +2,62 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here.
-All colors MUST be HSL.
-*/
+/*
+ * Design system. All colours are HSL.
+ *
+ * Clinical rule of thumb used across the app: surfaces and normal values stay
+ * neutral, the teal-blue marks things you can click, and red / amber appear only
+ * when a value or an action needs attention.
+ */
 
 @layer base {
   :root {
-    --background: 210 25% 98%;
-    --foreground: 215 30% 18%;
+    --background: 210 20% 97%;
+    --foreground: 215 28% 17%;
 
     --card: 0 0% 100%;
-    --card-foreground: 215 30% 18%;
+    --card-foreground: 215 28% 17%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 215 30% 18%;
+    --popover-foreground: 215 28% 17%;
 
-    --primary: 196 80% 30%;
-    /* Clinical teal-blue (AA on white) */
+    --primary: 199 82% 28%;
     --primary-foreground: 0 0% 100%;
+    --primary-glow: 199 45% 90%;
 
-    --primary-glow: 196 60% 88%;
+    --secondary: 210 18% 93%;
+    --secondary-foreground: 215 28% 17%;
 
-    --secondary: 174 60% 28%;
-    /* Teal */
-    --secondary-foreground: 0 0% 100%;
+    --muted: 210 20% 95%;
+    --muted-foreground: 215 15% 40%;
 
-    --muted: 210 25% 96%;
-    --muted-foreground: 215 16% 40%;
+    --accent: 199 45% 94%;
+    --accent-foreground: 199 82% 24%;
 
-    --accent: 196 50% 95%;
-    --accent-foreground: 196 80% 26%;
-
-    --destructive: 0 72% 45%;
+    --destructive: 0 72% 42%;
     --destructive-foreground: 0 0% 100%;
 
-    --alert: 32 90% 44%;
+    /* Amber that still meets AA as text on white */
+    --warning: 30 90% 34%;
+    --warning-foreground: 0 0% 100%;
+
+    --alert: 0 72% 42%;
     --alert-foreground: 0 0% 100%;
 
-    --border: 214 25% 88%;
-    --input: 214 25% 85%;
-    --ring: 196 80% 34%;
+    --border: 214 20% 87%;
+    --input: 214 18% 78%;
+    --ring: 199 82% 34%;
 
-    --radius: 0.5rem;
-
-    /* Medical theme specifics */
-    --medical-bg: 210 20% 98%;
-    --monitor-bg: 220 15% 10%;
-    --monitor-border: 220 15% 20%;
-    --vital-success: 152 60% 32%;
-    --vital-warning: 36 90% 45%;
-    --vital-critical: 0 72% 48%;
-
-    /* Transitions */
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --radius: 0.375rem;
 
     --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 196 80% 30%;
+    --sidebar-foreground: 215 20% 25%;
+    --sidebar-primary: 199 82% 28%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 196 80% 34%;
-  }
-
-  .dark {
-    --background: 215 30% 12%;
-    --foreground: 210 20% 95%;
-
-    --card: 215 28% 15%;
-    --card-foreground: 210 20% 95%;
-
-    --popover: 215 28% 15%;
-    --popover-foreground: 210 20% 95%;
-
-    --primary: 196 70% 48%;
-    --primary-foreground: 0 0% 100%;
-
-    --primary-glow: 210 100% 70%;
-
-    --secondary: 174 50% 40%;
-    --secondary-foreground: 0 0% 100%;
-
-    --muted: 215 25% 18%;
-    --muted-foreground: 210 15% 60%;
-
-    --accent: 196 50% 20%;
-    --accent-foreground: 196 70% 85%;
-
-    --destructive: 0 75% 50%;
-    --destructive-foreground: 0 0% 100%;
-
-    --alert: 25 90% 50%;
-    --alert-foreground: 0 0% 100%;
-
-    --border: 215 25% 22%;
-    --input: 215 25% 18%;
-    --ring: 196 70% 50%;
-
-    /* Medical theme specifics */
-    --medical-bg: 215 28% 14%;
-    --monitor-bg: 215 35% 8%;
-    --monitor-border: 210 30% 20%;
-    --vital-success: 150 50% 40%;
-    --vital-warning: 45 90% 48%;
-    --vital-critical: 0 75% 50%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-accent: 210 20% 95%;
+    --sidebar-accent-foreground: 215 28% 17%;
+    --sidebar-border: 214 20% 87%;
+    --sidebar-ring: 199 82% 34%;
   }
 }
 
@@ -124,13 +67,9 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
-    font-family: 'Inter', sans-serif;
-  }
-
-  body {
-    font-feature-settings: "cv11", "ss01";
+    @apply bg-background font-sans text-foreground;
     -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv11";
   }
 
   h1,
@@ -139,11 +78,10 @@ All colors MUST be HSL.
   h4,
   h5,
   h6 {
-    font-family: 'Inter', sans-serif;
     letter-spacing: -0.01em;
   }
 
-  /* Numeric readouts line up in tables and vital tiles */
+  /* Numbers line up in tables and readouts */
   .font-mono,
   table {
     font-variant-numeric: tabular-nums;
@@ -155,285 +93,6 @@ All colors MUST be HSL.
   }
 }
 
-/* Animations and Transitions */
-@layer utilities {
-  @keyframes fade-in-up {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes slide-in-right {
-    from {
-      opacity: 0;
-      transform: translateX(20px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-
-  @keyframes scale-in {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  @keyframes pulse-glow {
-
-    0%,
-    100% {
-      box-shadow: 0 0 0 0 rgba(0, 102, 204, 0.4);
-    }
-
-    50% {
-      box-shadow: 0 0 0 8px rgba(0, 102, 204, 0);
-    }
-  }
-
-  @keyframes float {
-
-    0%,
-    100% {
-      transform: translateY(0px) translateX(0px);
-    }
-
-    25% {
-      transform: translateY(-20px) translateX(10px);
-    }
-
-    50% {
-      transform: translateY(-10px) translateX(-10px);
-    }
-
-    75% {
-      transform: translateY(-15px) translateX(5px);
-    }
-  }
-
-  @keyframes particle {
-    0% {
-      transform: translateY(0) translateX(0);
-      opacity: 0;
-    }
-
-    10% {
-      opacity: 1;
-    }
-
-    90% {
-      opacity: 1;
-    }
-
-    100% {
-      transform: translateY(-100vh) translateX(50px);
-      opacity: 0;
-    }
-  }
-
-  @keyframes grid-flow {
-    0% {
-      background-position: 0 0;
-    }
-
-    100% {
-      background-position: 50px 50px;
-    }
-  }
-
-  @keyframes critical-blink {
-
-    0%,
-    100% {
-      background-color: hsl(var(--destructive));
-      color: white;
-      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
-      transform: scale(1);
-    }
-
-    50% {
-      background-color: hsl(var(--destructive) / 0.8);
-      color: white;
-      box-shadow: 0 0 0 12px rgba(239, 68, 68, 0);
-      transform: scale(1);
-    }
-  }
-
-  @keyframes warning-pulse {
-
-    0%,
-    100% {
-      background-color: hsl(var(--alert));
-      color: white;
-      box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
-    }
-
-    50% {
-      background-color: hsl(var(--alert) / 0.8);
-      color: white;
-      box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
-    }
-  }
-
-  .animate-critical-blink {
-    animation: critical-blink 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-
-  .animate-warning-pulse {
-    animation: warning-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-
-  @keyframes bounce-subtle {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-2px); }
-  }
-
-  @keyframes pulse-slow {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.7; transform: scale(0.95); }
-  }
-
-  @keyframes pulse-fast {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.8; transform: scale(1.1); }
-  }
-
-  .animate-bounce-subtle {
-    animation: none;
-  }
-
-  .animate-pulse-slow {
-    animation: pulse-slow 3s ease-in-out infinite;
-  }
-
-  .animate-pulse-fast {
-    animation: pulse-fast 1s ease-in-out infinite;
-  }
-
-  .animate-fade-in-up {
-    animation: fade-in-up 0.6s ease-out forwards;
-    opacity: 0;
-  }
-
-  .animate-fade-in {
-    animation: fade-in 0.5s ease-out forwards;
-  }
-
-  .animate-slide-in-right {
-    animation: slide-in-right 0.5s ease-out forwards;
-  }
-
-  .animate-scale-in {
-    animation: scale-in 0.4s ease-out forwards;
-  }
-
-  .animate-pulse-glow {
-    animation: pulse-glow 2s ease-in-out infinite;
-  }
-
-  .animate-float {
-    animation: none;
-  }
-
-  .animate-particle {
-    animation: none;
-    display: none;
-  }
-
-  .animate-grid-flow {
-    animation: none;
-  }
-
-  .transition-smooth {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .hover-lift {
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-  }
-
-  .hover-lift:hover {
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-  }
-
-  /* Professional UI Utilities */
-  @keyframes text-shimmer {
-    0% {
-      background-position: -200% center;
-    }
-
-    100% {
-      background-position: 200% center;
-    }
-  }
-
-  .animate-text-shimmer {
-    color: hsl(var(--primary));
-  }
-
-  .glass-card {
-    @apply bg-white border border-slate-200 shadow-sm;
-  }
-
-  .glass-card-dark {
-    @apply bg-slate-900 border border-slate-700 shadow-md;
-  }
-
-  .glass-border {
-    position: relative;
-  }
-
-  .glass-border::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    padding: 1px;
-    border-radius: inherit;
-    background: linear-gradient(to bottom right,
-        rgba(255, 255, 255, 0.3),
-        rgba(255, 255, 255, 0.05));
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
-  .clinical-hud {
-    @apply bg-slate-900/80 backdrop-blur-md border border-blue-500/20 text-blue-400 font-mono;
-  }
-
-  /* Custom shadow utilities */
-  .shadow-3xl {
-    box-shadow: 0 35px 60px -15px rgba(0, 0, 0, 0.3);
-  }
-}
-
-/* Respect users who prefer less motion (alarms still change colour) */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

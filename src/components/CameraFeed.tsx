@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Card } from '@/components/ui/card';
-import { Camera, Square, Loader2, AlertTriangle, Activity, RefreshCw, Clock } from 'lucide-react';
+import { Camera, Square, Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -17,8 +17,8 @@ import { monitorROIs, VitalsData, ROI } from '@/types/vitals';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_BASE_URL } from '@/config';
 import VitalCard from './VitalCard';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { Settings2, Save, X, MousePointer2 } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { Settings2, Save, X } from 'lucide-react';
 
 interface CameraFeedProps {
   patientId?: string | null;
@@ -258,7 +258,7 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
     setLatestVitals(vitals);
     setVitalsHistory(prev => {
       const newHistory = [...prev, {
-        time: new Date().toLocaleTimeString(),
+        time: new Date().toLocaleTimeString('en-GB'),
         HR: vitals?.HR,
         SpO2: vitals?.SpO2
       }];
@@ -338,6 +338,12 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
       width: Math.abs(drawingROI.width!),
       height: Math.abs(drawingROI.height!),
     };
+
+    // A click without a drag keeps the zone that was already there.
+    if (finalROI.width < 0.01 || finalROI.height < 0.01) {
+      setDrawingROI(null);
+      return;
+    }
 
     // Update customROIs
     setCustomROIs(prev => {
@@ -422,357 +428,215 @@ const CameraFeed = ({ patientId }: CameraFeedProps) => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <Card className="p-6 bg-white/60 backdrop-blur-md border-white/20 shadow-lg rounded-lg">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <div className="p-2 bg-primary/10 rounded-lg text-primary">
-              <Camera className="w-6 h-6" />
-            </div>
-            Live Camera Feed
-          </h2>
+    <Card className="camera-panel overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+        <h2 className="text-sm font-semibold">Bedside camera</h2>
 
-          <div className="flex gap-2 items-center">
-            {!isCapturing && (
-              <Button variant="ghost" size="icon" onClick={refreshDevices} title="Refresh Camera List" className="mr-2">
-                <RefreshCw className="w-4 h-4" />
-              </Button>
-            )}
+        <div className="flex flex-wrap items-center gap-2">
+          {!isCapturing && (
+            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={refreshDevices} aria-label="Refresh camera list">
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          )}
 
-            {!isCapturing && devices.length > 0 && (
-              <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
-                <SelectTrigger className="w-[180px] bg-slate-900/50 border-slate-700 text-slate-200">
-                  <SelectValue placeholder="Select Camera" />
-                </SelectTrigger>
-                <SelectContent>
-                  {devices.map((device) => (
-                    <SelectItem key={device.deviceId} value={device.deviceId}>
-                      {device.label || `Camera ${devices.indexOf(device) + 1}`}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-
-            <div className="flex flex-col gap-1.5 min-w-[120px] px-2">
-              <div className="flex justify-between items-center text-[9px] font-bold uppercase text-slate-500 tracking-[0.1em]">
-                <div className="flex items-center gap-1">
-                  <Clock className="w-3 h-3 text-primary" />
-                  <span>Interval</span>
-                </div>
-                <span className="text-primary font-mono">{extractionInterval / 1000}s</span>
-              </div>
-              <Slider
-                value={[extractionInterval / 1000]}
-                onValueChange={(vals) => setExtractionInterval(vals[0] * 1000)}
-                min={3}
-                max={30}
-                step={1}
-                className="w-full"
-              />
-            </div>
-
-            {isCapturing && (
-              <Button
-                variant={isROIMode ? "secondary" : "ghost"}
-                onClick={() => setIsROIMode(!isROIMode)}
-                className="rounded-xl border border-white/10"
-              >
-                {isROIMode ? <X className="w-4 h-4 mr-2" /> : <Settings2 className="w-4 h-4 mr-2" />}
-                {isROIMode ? "Cancel ROI Edit" : "Adjust Zones"}
-              </Button>
-            )}
-
-            {isROIMode && (
-              <Button onClick={saveROIs} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">
-                <Save className="w-4 h-4 mr-2" />
-                Save Layout
-              </Button>
-            )}
-
-            {!isCapturing ? (
-              <Button onClick={() => { setCameraError(null); startCapture(); }} className="bg-primary hover:bg-primary/90 rounded-xl shadow-lg transition-all border-none px-6">
-                <Camera className="w-4 h-4 mr-2" />
-                Initiate Analysis
-              </Button>
-            ) : (
-              <Button onClick={stopCapture} variant="destructive" className="rounded-xl shadow-lg transition-all border-none px-6">
-                <Square className="w-4 h-4 mr-2" />
-                End Monitoring
-              </Button>
-            )}
-          </div>
-        </div>
-
-        <div className="w-full">
-          <div className="relative bg-slate-950 rounded-lg overflow-hidden border-4 border-slate-800 shadow-md">
-            {isCapturing && (
-              <div className="absolute top-4 left-4 z-20 flex flex-col gap-2">
-                <div className="flex items-center gap-2 px-3 py-1 bg-black/40 backdrop-blur-md rounded-full border border-white/10">
-                  <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                  <span className="text-[10px] font-mono text-white font-bold tracking-widest">LIVE • ANALYSIS</span>
-                </div>
-                {isProcessing && (
-                  <div className="flex items-center gap-2 px-3 py-1 bg-blue-500/20 backdrop-blur-md rounded-full border border-blue-500/30">
-                    <Loader2 className="w-3 h-3 text-blue-400 animate-spin" />
-                    <span className="text-[10px] font-mono text-blue-400 font-bold tracking-widest uppercase">Syncing Vitals</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Clinical HUD Overlay */}
-            {isCapturing && latestVitals && (
-              <div className="absolute bottom-6 right-6 z-20 flex flex-col gap-3 items-end animate-fade-in">
-                <div className="clinical-hud px-4 py-3 rounded-lg flex items-center gap-6 shadow-md border-white/10 ring-1 ring-white/5">
-                  <div className="flex flex-col items-center">
-                    <span className="text-[10px] opacity-60 uppercase font-bold tracking-tighter">HR</span>
-                    <span className="text-2xl font-bold tracking-tight text-white">{latestVitals.HR || '--'}</span>
-                  </div>
-                  <div className="w-px h-8 bg-white/10"></div>
-                  <div className="flex flex-col items-center">
-                    <span className="text-[10px] opacity-60 uppercase font-bold tracking-tighter text-blue-300">SpO2</span>
-                    <span className="text-2xl font-bold tracking-tight text-blue-400">{latestVitals.SpO2 || '--'}%</span>
-                  </div>
-                  <div className="w-px h-8 bg-white/10"></div>
-                  <div className="flex flex-col items-center">
-                    <span className="text-[10px] opacity-60 uppercase font-bold tracking-tighter text-emerald-300">ABP</span>
-                    <span className="text-2xl font-bold tracking-tight text-emerald-400">{latestVitals.ABP || '--'}</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Scanner Visual Effect */}
-            {isProcessing && (
-              <div className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent blur-sm z-30 animate-[scan_2s_ease-in-out_infinite]"></div>
-            )}
-
-            {/* ROI Editing Overlay */}
-            {isROIMode && (
-              <div
-                className="absolute inset-0 z-50 cursor-crosshair"
-                onMouseDown={handleMouseDown}
-                onMouseMove={handleMouseMove}
-                onMouseUp={handleMouseUp}
-              >
-                {/* Existing ROIs */}
-                {customROIs.map((roi) => (
-                  <div
-                    key={roi.label}
-                    className="absolute border-2 border-primary/50 bg-primary/10 flex items-center justify-center"
-                    style={{
-                      left: `${roi.x * 100}%`,
-                      top: `${roi.y * 100}%`,
-                      width: `${roi.width * 100}%`,
-                      height: `${roi.height * 100}%`,
-                    }}
-                  >
-                    <span className="text-[10px] font-bold text-white bg-primary px-1 rounded">{roi.label}</span>
-                  </div>
+          {!isCapturing && devices.length > 0 && (
+            <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
+              <SelectTrigger className="h-9 w-[180px]">
+                <SelectValue placeholder="Select camera" />
+              </SelectTrigger>
+              <SelectContent>
+                {devices.map((device) => (
+                  <SelectItem key={device.deviceId} value={device.deviceId}>
+                    {device.label || `Camera ${devices.indexOf(device) + 1}`}
+                  </SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+          )}
 
-                {/* Currently Drawing ROI */}
-                {drawingROI && (
-                  <div
-                    className="absolute border-2 border-white bg-white/20"
-                    style={{
-                      left: `${Math.min(drawingROI.x!, drawingROI.x! + drawingROI.width!) * 100}%`,
-                      top: `${Math.min(drawingROI.y!, drawingROI.y! + drawingROI.height!) * 100}%`,
-                      width: `${Math.abs(drawingROI.width!) * 100}%`,
-                      height: `${Math.abs(drawingROI.height!) * 100}%`,
-                    }}
-                  />
-                )}
-
-                {/* ROI Tool Selection */}
-                <div className="absolute top-4 right-4 bg-black/80 backdrop-blur-md p-4 rounded-xl border border-white/20 flex flex-col gap-3">
-                  <p className="text-[10px] font-bold text-white/60 tracking-widest uppercase mb-1">Select Vital to Define</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {['HR', 'Pulse', 'SpO2', 'ABP', 'PAP', 'EtCO2', 'awRR'].map((label) => (
-                      <Button
-                        key={label}
-                        variant={selectedROILabel === label ? "default" : "outline"}
-                        size="sm"
-                        onClick={(e) => { e.stopPropagation(); setSelectedROILabel(label); }}
-                        className="rounded-xl text-[10px] font-bold h-8"
-                      >
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
-                  <p className="text-[9px] text-white/40 mt-2 italic">Click and drag on screen to draw box</p>
-                </div>
-              </div>
-            )}
-
-            <div ref={containerRef} className="relative">
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className="w-full h-auto aspect-video object-cover"
-              />
-              <canvas ref={canvasRef} className="hidden" />
-            </div>
-
-            {ocrProgress && isProcessing && (
-              <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] flex flex-col items-center justify-center z-40 transition-all">
-                <div className="glass-card p-6 rounded-xl border-white/10 shadow-md scale-90 animate-pulse">
-                  <div className="flex flex-col items-center gap-4">
-                    <div className="relative">
-                      <Loader2 className="w-12 h-12 text-primary animate-spin" />
-                      <div className="absolute inset-0 blur-xl bg-primary/20 animate-pulse"></div>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-white text-sm font-bold tracking-tight">{ocrProgress.message}</p>
-                      <p className="text-primary text-[10px] font-mono mt-1 uppercase tracking-widest">{ocrProgress.progress}% COMPLETED</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
+          <div className="flex items-center gap-2 px-1">
+            <Slider
+              value={[extractionInterval / 1000]}
+              onValueChange={(vals) => setExtractionInterval(vals[0] * 1000)}
+              min={3}
+              max={30}
+              step={1}
+              className="w-24"
+              aria-label="Seconds between readings"
+            />
+            <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">every {extractionInterval / 1000} s</span>
           </div>
-        </div>
 
-        <div className="mt-4 text-sm text-muted-foreground">
           {isCapturing && (
-            <p className="text-sm text-primary font-medium flex items-center gap-2">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-              </span>
-              Capturing every {extractionInterval / 1000} seconds
-            </p>
+            <Button variant="outline" size="sm" onClick={() => setIsROIMode(!isROIMode)}>
+              {isROIMode ? <X className="mr-2 h-4 w-4" /> : <Settings2 className="mr-2 h-4 w-4" />}
+              {isROIMode ? 'Cancel' : 'Adjust zones'}
+            </Button>
           )}
 
-          {cameraError && (
-            <div className="mt-4 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-3 text-red-600">
-              <AlertTriangle className="w-5 h-5 shrink-0" />
-              <p className="text-sm font-medium">{cameraError}</p>
+          {isROIMode && (
+            <Button variant="outline" size="sm" onClick={saveROIs}>
+              <Save className="mr-2 h-4 w-4" />
+              Save zones
+            </Button>
+          )}
+
+          {!isCapturing ? (
+            <Button size="sm" onClick={() => { setCameraError(null); startCapture(); }}>
+              <Camera className="mr-2 h-4 w-4" />
+              Start analysis
+            </Button>
+          ) : (
+            <Button size="sm" variant="destructive" onClick={stopCapture}>
+              <Square className="mr-2 h-4 w-4" />
+              Stop
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Kept outside the drawing surface: a click there would redraw the selected zone. */}
+      {isROIMode && (
+        <div className="flex flex-wrap items-center gap-1.5 border-b px-4 py-2">
+          <span className="mr-1 text-xs font-medium">Zone to draw</span>
+          {['HR', 'Pulse', 'SpO2', 'ABP', 'PAP', 'EtCO2', 'awRR'].map((label) => (
+            <Button
+              key={label}
+              variant={selectedROILabel === label ? 'default' : 'outline'}
+              size="sm"
+              aria-pressed={selectedROILabel === label}
+              onClick={() => setSelectedROILabel(label)}
+              className="h-7 px-2.5 text-xs"
+            >
+              {label}
+            </Button>
+          ))}
+          <span className="ml-auto text-xs text-muted-foreground">Drag on the picture to draw it</span>
+        </div>
+      )}
+
+      {/* Only the video may sit in the normal flow here: the zone editor is sized to it. */}
+      {/* Height is capped by narrowing the box, so it stays 16:9 and the zones still line up. */}
+      <div className="bg-slate-950">
+        <div className="relative mx-auto w-full max-w-[calc(52vh*16/9)] overflow-hidden">
+          {isCapturing && (
+            <div className="absolute left-3 top-3 z-20 flex items-center gap-2 rounded bg-black/70 px-2 py-1 text-xs font-medium text-white">
+              <span className="h-2 w-2 rounded-full bg-red-500" />
+              Camera live
+              {isProcessing && (
+                <span className="flex items-center gap-1 text-slate-300">
+                  · <Loader2 className="h-3 w-3 animate-spin" />
+                  {ocrProgress ? `${ocrProgress.message} ${ocrProgress.progress}%` : 'Reading'}
+                </span>
+              )}
             </div>
           )}
-        </div>
 
-        {/* Live KPIs */}
-        <div className="mt-8 space-y-6">
-          <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
-            <Activity className="w-5 h-5 text-primary" />
-            Live Vitals Analysis
-          </h3>
+          {isCapturing && latestVitals && (
+            <dl className="absolute bottom-3 right-3 z-20 flex gap-4 rounded bg-black/70 px-3 py-2 text-white">
+              {[
+                { label: 'HR', value: latestVitals.HR || '—' },
+                { label: 'SpO₂', value: latestVitals.SpO2 ? `${latestVitals.SpO2}%` : '—' },
+                { label: 'ABP', value: latestVitals.ABP || '—' },
+              ].map((item) => (
+                <div key={item.label} className="text-center">
+                  <dt className="text-[11px] text-slate-300">{item.label}</dt>
+                  <dd className="text-lg font-semibold tabular-nums">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
 
-          <div className="grid grid-cols-2 gap-4">
-            <VitalCard
-              label="HR"
-              value={latestVitals?.HR ?? null}
-              unit="bpm"
-            />
-            <VitalCard
-              label="Pulse"
-              value={latestVitals?.Pulse ?? null}
-              unit="bpm"
-            />
-            <VitalCard
-              label="SpO2"
-              value={latestVitals?.SpO2 ?? null}
-              unit="%"
-            />
-            <VitalCard
-              label="EtCO2"
-              value={latestVitals?.EtCO2 ?? null}
-              unit="mmHg"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <VitalCard
-              label="ABP"
-              value={latestVitals?.ABP ?? null}
-              unit="mmHg"
-            />
-            <VitalCard
-              label="PAP"
-              value={latestVitals?.PAP ?? null}
-              unit="mmHg"
-            />
-            <VitalCard
-              label="awRR"
-              value={latestVitals?.awRR ?? null}
-              unit="/min"
-            />
-          </div>
-        </div>
-
-        {/* Real-time Chart */}
-        <div className="mt-8">
-          <h3 className="text-xl font-bold text-foreground mb-4">Real-Time Trends</h3>
-          <div className="h-[300px] w-full bg-slate-900/5 backdrop-blur-sm border border-slate-200/20 rounded-lg p-4 shadow-inner">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={vitalsHistory}>
-                <defs>
-                  <linearGradient id="colorHR" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="colorSpO2" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.1)" vertical={false} />
-                <XAxis
-                  dataKey="time"
-                  stroke="#94a3b8"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: '#64748b' }}
-                />
-                <YAxis
-                  stroke="#94a3b8"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: '#64748b' }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                    borderRadius: '12px',
-                    border: 'none',
-                    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-                    fontSize: '12px',
-                    color: '#1e293b'
+          {/* Zone editor */}
+          {isROIMode && (
+            <div
+              className="absolute inset-0 z-50 cursor-crosshair"
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+            >
+              {customROIs.map((roi) => (
+                <div
+                  key={roi.label}
+                  className="absolute flex items-center justify-center border-2 border-primary bg-primary/20"
+                  style={{
+                    left: `${roi.x * 100}%`,
+                    top: `${roi.y * 100}%`,
+                    width: `${roi.width * 100}%`,
+                    height: `${roi.height * 100}%`,
                   }}
-                  itemStyle={{ color: '#1e293b' }}
-                  labelStyle={{ color: '#64748b', marginBottom: '0.5rem' }}
+                >
+                  <span className="rounded bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{roi.label}</span>
+                </div>
+              ))}
+
+              {drawingROI && (
+                <div
+                  className="absolute border-2 border-white bg-white/20"
+                  style={{
+                    left: `${Math.min(drawingROI.x!, drawingROI.x! + drawingROI.width!) * 100}%`,
+                    top: `${Math.min(drawingROI.y!, drawingROI.y! + drawingROI.height!) * 100}%`,
+                    width: `${Math.abs(drawingROI.width!) * 100}%`,
+                    height: `${Math.abs(drawingROI.height!) * 100}%`,
+                  }}
                 />
-                <Legend iconType="circle" />
-                <Area
-                  type="monotone"
-                  dataKey="HR"
-                  stroke="#f43f5e"
-                  strokeWidth={3}
-                  fillOpacity={1}
-                  fill="url(#colorHR)"
-                  animationDuration={500}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="SpO2"
-                  stroke="#06b6d4"
-                  strokeWidth={3}
-                  fillOpacity={1}
-                  fill="url(#colorSpO2)"
-                  animationDuration={500}
-                />
-              </AreaChart>
+              )}
+
+            </div>
+          )}
+
+          <div ref={containerRef} className="relative">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="aspect-video h-auto w-full object-cover"
+            />
+            <canvas ref={canvasRef} className="hidden" />
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-4 p-4">
+        {cameraError && (
+          <p role="alert" className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            {cameraError}
+          </p>
+        )}
+
+        <div>
+          <h3 className="mb-2 text-sm font-semibold">Readings from this camera</h3>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <VitalCard label="HR" value={latestVitals?.HR ?? null} />
+            <VitalCard label="SpO2" value={latestVitals?.SpO2 ?? null} />
+            <VitalCard label="ABP" value={latestVitals?.ABP ?? null} />
+            <VitalCard label="awRR" value={latestVitals?.awRR ?? null} />
+            <VitalCard label="EtCO2" value={latestVitals?.EtCO2 ?? null} />
+            <VitalCard label="Pulse" value={latestVitals?.Pulse ?? null} />
+            <VitalCard label="PAP" value={latestVitals?.PAP ?? null} />
+          </div>
+        </div>
+
+        <div>
+          <h3 className="mb-2 text-sm font-semibold">Trend this session</h3>
+          <div className="h-56 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={vitalsHistory} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
+                <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+                <XAxis dataKey="time" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} minTickGap={40} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} />
+                <Tooltip contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 6, fontSize: 12 }} />
+                <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
+                <Line type="linear" dataKey="HR" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line type="linear" dataKey="SpO2" name="SpO₂" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="4 3" dot={false} isAnimationActive={false} />
+              </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
-      </Card >
-    </div >
+      </div>
+    </Card>
   );
 };
 

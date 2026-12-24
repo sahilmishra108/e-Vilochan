@@ -92,17 +92,17 @@ const AddPatientDialog = ({ onPatientAdded, icuId }: AddPatientDialogProps) => {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-primary hover:bg-primary/90 text-white shadow-md">
-                    <UserPlus className="w-4 h-4 mr-2" />
-                    Add New Patient
+                <Button size="sm">
+                    <UserPlus className="mr-2 h-4 w-4" />
+                    Admit patient
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px] max-h-[85vh] flex flex-col p-0 gap-0">
                 <div className="p-6 pb-2">
                     <DialogHeader>
-                        <DialogTitle className="text-2xl font-bold">Add New Patient</DialogTitle>
+                        <DialogTitle>Admit patient</DialogTitle>
                         <DialogDescription>
-                            Enter patient details to create a new record in the current ICU.
+                            Creates a record in this unit and assigns the first free bed.
                         </DialogDescription>
                     </DialogHeader>
                 </div>
@@ -112,11 +112,11 @@ const AddPatientDialog = ({ onPatientAdded, icuId }: AddPatientDialogProps) => {
                         <div className="grid gap-4">
                             <div className="grid gap-2">
                                 <Label htmlFor="patient_name" className="font-semibold">
-                                    Patient Name *
+                                    Patient name *
                                 </Label>
                                 <Input
                                     id="patient_name"
-                                    placeholder="John Doe"
+                                    placeholder="As on the hospital record"
                                     value={formData.patient_name}
                                     onChange={(e) =>
                                         setFormData({ ...formData, patient_name: e.target.value })
@@ -168,7 +168,7 @@ const AddPatientDialog = ({ onPatientAdded, icuId }: AddPatientDialogProps) => {
                                 </Label>
                                 <Input
                                     id="diagnosis"
-                                    placeholder="Hypertension"
+                                    placeholder="e.g. Septic shock"
                                     value={formData.diagnosis}
                                     onChange={(e) =>
                                         setFormData({ ...formData, diagnosis: e.target.value })
@@ -178,7 +178,7 @@ const AddPatientDialog = ({ onPatientAdded, icuId }: AddPatientDialogProps) => {
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="admission_date" className="font-semibold">
-                                    Admission Date *
+                                    Admission date *
                                 </Label>
                                 <Input
                                     id="admission_date"
@@ -193,7 +193,7 @@ const AddPatientDialog = ({ onPatientAdded, icuId }: AddPatientDialogProps) => {
                         </div>
 
                         <div className="space-y-4 pt-2">
-                            <div className={`flex items-start space-x-3 p-4 rounded-lg border transition-colors duration-300 ${formData.age && parseInt(formData.age) < 18 ? 'bg-amber-50/50 border-amber-200' : 'bg-blue-50/50 border-blue-100'}`}>
+                            <div className={`flex items-start space-x-3 p-4 rounded-lg border ${formData.age && parseInt(formData.age) < 18 ? 'border-warning/40 bg-warning/10' : 'bg-muted'}`}>
                                 <Checkbox
                                     id="consent-add"
                                     checked={consentGiven}
@@ -220,7 +220,7 @@ const AddPatientDialog = ({ onPatientAdded, icuId }: AddPatientDialogProps) => {
                     </form>
                 </div>
 
-                <div className="p-6 pt-4 border-t border-border/40 bg-gray-50/50">
+                <div className="border-t bg-muted p-6 pt-4">
                     <DialogFooter>
                         <Button
                             type="button"
@@ -236,7 +236,7 @@ const AddPatientDialog = ({ onPatientAdded, icuId }: AddPatientDialogProps) => {
                             className="bg-primary hover:bg-primary/90"
                             disabled={loading || !consentGiven}
                         >
-                            {loading ? 'Adding...' : 'Add Patient'}
+                            {loading ? 'Admitting…' : 'Admit patient'}
                         </Button>
                     </DialogFooter>
                 </div>

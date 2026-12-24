@@ -1,16 +1,10 @@
 import { useEffect, useState } from 'react';
-import ChatSheet from './ChatSheet';
-import PrescriptionSheet from './PrescriptionSheet';
-import { Card } from '@/components/ui/card';
-import { Filter, Download, RefreshCw, Activity, Trash2, Heart, Wind, Thermometer, Waves, TrendingUp, BarChart2 } from 'lucide-react';
+import { Download, RefreshCw, Trash2 } from 'lucide-react';
 import { io } from 'socket.io-client';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceArea, ReferenceLine, ResponsiveContainer } from 'recharts';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/contexts/AuthContext';
-import { API_BASE_URL } from '@/config';
-
-import ConnectWithPatient from './ConnectWithPatient';
 import {
   Table,
   TableBody,
@@ -19,18 +13,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import ReactMarkdown from 'react-markdown';
-import { BrainCircuit, FileText } from "lucide-react";
-
+import VitalCard from './VitalCard';
+import { useAuth } from '@/contexts/AuthContext';
+import { API_BASE_URL } from '@/config';
+import { VITALS, VitalKey, axisTicks, flagTextClass, formatDateTime, formatTime, minutesSince, referenceText, timeSince, vitalFlag } from '@/lib/vitals';
 
 interface VitalRecord {
   vital_id?: number;
@@ -47,30 +33,45 @@ interface VitalRecord {
   additional_data?: Record<string, any>;
 }
 
-interface Patient {
-  patient_id: number;
-  patient_name: string;
-  age: number;
-  gender: string;
-  diagnosis: string;
-  admission_date: string;
-  bed_id: number | null;
-  bed_number?: string;
-  icu_name?: string;
-  hospital_name?: string;
-}
-
 interface DashboardProps {
   patientId: string | null;
-  patientData?: any;
 }
 
-const Dashboard = ({ patientId, patientData }: DashboardProps) => {
+/** A "latest" reading this old is called out so it isn't read as current. */
+const STALE_AFTER_MINUTES = 15;
+
+const READINGS: { key: VitalKey; field: 'hr' | 'spo2' | 'abp' | 'awrr' | 'etco2' | 'pulse' | 'pap' }[] = [
+  { key: 'HR', field: 'hr' },
+  { key: 'SpO2', field: 'spo2' },
+  { key: 'ABP', field: 'abp' },
+  { key: 'awRR', field: 'awrr' },
+  { key: 'EtCO2', field: 'etco2' },
+  { key: 'Pulse', field: 'pulse' },
+  { key: 'PAP', field: 'pap' },
+];
+
+const axisProps = {
+  stroke: 'hsl(var(--muted-foreground))',
+  fontSize: 11,
+  tickLine: false,
+} as const;
+
+const tooltipProps = {
+  contentStyle: {
+    background: 'hsl(var(--popover))',
+    border: '1px solid hsl(var(--border))',
+    borderRadius: 6,
+    fontSize: 12,
+  },
+  labelFormatter: (_: unknown, payload: any[]) => (payload?.[0] ? formatDateTime(payload[0].payload.at) : ''),
+};
+
+const Dashboard = ({ patientId }: DashboardProps) => {
   const [vitalsHistory, setVitalsHistory] = useState<VitalRecord[]>([]);
   const [filteredVitals, setFilteredVitals] = useState<VitalRecord[]>([]);
-  const [patient, setPatient] = useState<any>(patientData || null);
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
+  const [, setClock] = useState(0);
   const { authFetch } = useAuth();
   const [extremes, setExtremes] = useState({
     hr: { min: 0, minTime: '', max: 0, maxTime: '' },
@@ -82,19 +83,14 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
     awrr: { min: 0, minTime: '', max: 0, maxTime: '' }
   });
 
-  // SBAR State Moved to DashboardPage.tsx
-
+  // Re-render every half minute so "3 min ago" and the stale warning stay true.
   useEffect(() => {
-    // Update patient state if patientData prop changes
-    if (patientData) {
-      setPatient(patientData);
-    }
-  }, [patientData]);
+    const timer = setInterval(() => setClock((n) => n + 1), 30_000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     fetchVitalsHistory();
-    // Patient details now fetched in DashboardPage.tsx
-
 
     // Connect to Socket.io server
     const socket = io(API_BASE_URL);
@@ -116,22 +112,17 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
     applyDateFilter();
   }, [vitalsHistory, dateFrom, dateTo]);
 
-  const fetchPatientDetails = async () => {
-    // Redundant - moved to DashboardPage.tsx
-  };
-
   const fetchVitalsHistory = async () => {
     try {
       const url = patientId
         ? `${API_BASE_URL}/api/vitals/${patientId}`
         : `${API_BASE_URL}/api/vitals?limit=1000`;
 
-      console.log('[Dashboard] Fetching vitals from:', url);
       const response = await authFetch(url);
       if (response.ok) {
-        const data = await response.json();
-        console.log('[Dashboard] Received vitals:', data.length, 'records');
-        console.log('[Dashboard] Latest vital:', data[data.length - 1]);
+        const data: VitalRecord[] = await response.json();
+        // Newest first: index 0 is the latest reading everywhere below.
+        data.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
         setVitalsHistory(data);
       }
     } catch (error) {
@@ -190,7 +181,8 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
   };
 
   const calculateExtremes = (data: VitalRecord[]) => {
-    const validData = data.filter(d => d.hr !== null || d.pulse !== null || d.abp !== null);
+    // Camera reads are often partial: keep any reading that has at least one value.
+    const validData = data.filter(d => [d.hr, d.pulse, d.spo2, d.abp, d.pap, d.etco2, d.awrr].some(v => v != null));
     if (validData.length === 0) {
       setExtremes({
         hr: { min: 0, minTime: '', max: 0, maxTime: '' },
@@ -264,17 +256,7 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
       };
     }, initial);
 
-    const formatTimestamp = (time: string) => {
-      if (!time) return '';
-      const date = new Date(time);
-      return date.toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      });
-    };
+    const formatTimestamp = (time: string) => (time ? formatDateTime(time) : '');
 
     setExtremes({
       hr: {
@@ -330,14 +312,6 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
     });
   };
 
-  const chartData = filteredVitals.map((record) => ({
-    time: new Date(record.created_at).toLocaleTimeString(),
-    HR: record.hr || 0,
-    Pulse: record.pulse || 0,
-    SpO2: record.spo2 || 0,
-    EtCO2: record.etco2 || 0
-  }));
-
   const exportToCSV = () => {
     const headers = ['Timestamp', 'Source', 'HR (bpm)', 'Pulse (bpm)', 'SpO2 (%)', 'ABP (mmHg)', 'PAP (mmHg)', 'EtCO2 (mmHg)', 'awRR (/min)'];
     const rows = filteredVitals
@@ -367,449 +341,229 @@ const Dashboard = ({ patientId, patientData }: DashboardProps) => {
     URL.revokeObjectURL(url);
   };
 
-  const getStatusColor = (value: number | null, type: 'hr' | 'spo2' | 'etco2' | 'awrr') => {
-    if (value === null) return 'text-muted-foreground';
+  const latest = vitalsHistory[0];
+  const isStale = latest ? minutesSince(latest.created_at) >= STALE_AFTER_MINUTES : false;
+  const extraKeys = Array.from(new Set(filteredVitals.flatMap(v => Object.keys(v.additional_data || {}))));
+  const latestExtras = Object.entries(latest?.additional_data || {});
 
-    if (type === 'hr') {
-      if (value < 60 || value > 100) return 'text-red-600 font-semibold';
-      if (value < 70 || value > 90) return 'text-yellow-600';
-      return 'text-green-600';
-    }
+  // Charts read left to right, oldest to newest. A missing value stays a gap
+  // (null), never a zero.
+  const chartData = [...filteredVitals].reverse().map((record) => ({
+    at: record.created_at,
+    time: formatTime(record.created_at),
+    HR: record.hr ?? null,
+    Pulse: record.pulse ?? null,
+    SpO2: record.spo2 ?? null,
+  }));
+  const hrTicks = axisTicks(chartData.flatMap((d) => [d.HR, d.Pulse]), 50, 110, 20);
+  const spo2Ticks = axisTicks(chartData.map((d) => d.SpO2), 85, 100, 5);
 
-    if (type === 'spo2') {
-      if (value < 90) return 'text-red-600 font-semibold';
-      if (value < 95) return 'text-yellow-600';
-      return 'text-green-600';
-    }
+  const rangeRows = [
+    { key: 'HR' as VitalKey, label: 'Heart rate', unit: 'bpm', low: extremes.hr.min, lowAt: extremes.hr.minTime, high: extremes.hr.max, highAt: extremes.hr.maxTime, limits: true },
+    { key: 'SpO2' as VitalKey, label: 'SpO₂', unit: '%', low: extremes.spo2.min, lowAt: extremes.spo2.minTime, high: extremes.spo2.max, highAt: extremes.spo2.maxTime, limits: true },
+    { key: 'ABP' as VitalKey, label: 'Arterial BP, systolic', unit: 'mmHg', low: extremes.abp.sysMin, lowAt: extremes.abp.sysMinTime, high: extremes.abp.sysMax, highAt: extremes.abp.sysMaxTime, limits: true },
+    { key: 'ABP' as VitalKey, label: 'Arterial BP, diastolic', unit: 'mmHg', low: extremes.abp.diaMin, lowAt: extremes.abp.diaMinTime, high: extremes.abp.diaMax, highAt: extremes.abp.diaMaxTime, limits: false },
+    { key: 'awRR' as VitalKey, label: 'Resp. rate', unit: '/min', low: extremes.awrr.min, lowAt: extremes.awrr.minTime, high: extremes.awrr.max, highAt: extremes.awrr.maxTime, limits: true },
+    { key: 'EtCO2' as VitalKey, label: 'EtCO₂', unit: 'mmHg', low: extremes.etco2.min, lowAt: extremes.etco2.minTime, high: extremes.etco2.max, highAt: extremes.etco2.maxTime, limits: true },
+    { key: 'Pulse' as VitalKey, label: 'Pulse', unit: 'bpm', low: extremes.pulse.min, lowAt: extremes.pulse.minTime, high: extremes.pulse.max, highAt: extremes.pulse.maxTime, limits: true },
+    { key: 'PAP' as VitalKey, label: 'Pulmonary artery, systolic', unit: 'mmHg', low: extremes.pap.sysMin, lowAt: extremes.pap.sysMinTime, high: extremes.pap.sysMax, highAt: extremes.pap.sysMaxTime, limits: false },
+    { key: 'PAP' as VitalKey, label: 'Pulmonary artery, diastolic', unit: 'mmHg', low: extremes.pap.diaMin, lowAt: extremes.pap.diaMinTime, high: extremes.pap.diaMax, highAt: extremes.pap.diaMaxTime, limits: true },
+  ];
 
-    return 'text-foreground';
-  };
+  // The extremes use 0 to mean "nothing recorded".
+  const rangeCell = (value: number, key: VitalKey, limits: boolean) =>
+    value ? <span className={limits ? flagTextClass(vitalFlag(key, value)) : ''}>{value}</span> : <span className="text-muted-foreground">—</span>;
 
   return (
-    <div className="space-y-8 animate-fade-in">
-
-
-      {/* Connect with Patient Button Section Removed - Moved to Sidebar */}
-
-      {/* Clinical Command Header */}
-      <div className="relative w-full rounded-xl overflow-hidden shadow-md animate-scale-in border border-white/10 bg-slate-900 z-0">
-        <div className="absolute inset-0 bg-primary/20 z-0 opacity-50"></div>
-
-        <div className="relative z-10 p-8 md:p-10 flex flex-col gap-6">
-          <h1 className="text-4xl md:text-5xl font-bold text-white tracking-tight leading-tight">
-            {patient ? `${patient.patient_name}'s Dashboard` : 'Patient Console'}
-          </h1>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/5 rounded-lg overflow-hidden border border-white/5">
-            {[
-              { label: 'Patient ID', value: patient ? `#PAT-${patient.patient_id.toString().padStart(4, '0')}` : 'N/A', color: 'text-primary' },
-              { label: 'Bed ID', value: patient?.bed_number || 'N/A', color: 'text-white' },
-              { label: 'Age', value: patient ? `${patient.age} Yrs` : 'N/A', color: 'text-white' },
-              { label: 'Diagnosis', value: patient?.diagnosis || 'General Observation', color: 'text-emerald-400' }
-            ].map((item, idx) => (
-              <div key={idx} className="bg-slate-900/40 backdrop-blur-md p-4 flex flex-col gap-1">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">{item.label}</span>
-                <span className={`text-sm font-bold tracking-wider ${item.color} truncate`}>{item.value}</span>
+    <div className="space-y-6">
+      {/* Latest readings */}
+      <section aria-labelledby="latest-heading">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="latest-heading" className="text-sm font-semibold">Latest readings</h2>
+          <p className="text-xs text-muted-foreground">
+            {latest
+              ? `Recorded ${formatDateTime(latest.created_at)} · ${timeSince(latest.created_at)}${latest.source ? ` · source: ${latest.source}` : ''}`
+              : 'No readings recorded yet'}
+          </p>
+        </div>
+        {isStale && (
+          <p role="status" className="mb-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+            The last reading was {timeSince(latest.created_at)}. Check the bedside monitor before acting on these values.
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+          {READINGS.map(({ key, field }) => (
+            <VitalCard key={key} label={key} value={latest?.[field] ?? null} />
+          ))}
+        </div>
+        {latestExtras.length > 0 && (
+          <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 rounded-lg border bg-card px-3 py-2 text-sm">
+            {latestExtras.map(([key, value]) => (
+              <div key={key} className="flex gap-1.5">
+                <dt className="text-muted-foreground">{key}</dt>
+                <dd className="font-medium tabular-nums">{String(value)}</dd>
               </div>
             ))}
-          </div>
-        </div>
+          </dl>
+        )}
+      </section>
 
-        {/* Subtle bottom accent */}
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-60"></div>
+      {/* Period filter: applies to trends, ranges and the log */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <h2 className="text-sm font-semibold">{dateFrom || dateTo ? 'Selected period' : 'All recorded data'}</h2>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <label htmlFor="vitals-from" className="text-muted-foreground">From</label>
+          <Input id="vitals-from" type="date" value={dateFrom} max={dateTo} onChange={(e) => setDateFrom(e.target.value)} className="h-9 w-auto bg-card" />
+          <label htmlFor="vitals-to" className="text-muted-foreground">to</label>
+          <Input id="vitals-to" type="date" value={dateTo} min={dateFrom} onChange={(e) => setDateTo(e.target.value)} className="h-9 w-auto bg-card" />
+          {(dateFrom || dateTo) && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>Clear</Button>
+          )}
+        </div>
       </div>
 
-      {/* Date Filter */}
-      <Card className="p-8 bg-white/60 backdrop-blur-md border-white/20 shadow-sm rounded-xl">
-        <div className="flex items-center gap-4 mb-8">
-          <div className="p-3 bg-primary/10 rounded-lg text-primary">
-            <Filter className="w-5 h-5" />
+      {/* Trends */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Heart rate and pulse <span className="font-normal text-muted-foreground">(bpm)</span></h3>
+            <div className="flex gap-4 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-primary" />HR</span>
+              <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-muted-foreground" />Pulse</span>
+              <span className="flex items-center gap-1.5"><span className="h-3 w-4 rounded-sm bg-primary/10" />60–100</span>
+            </div>
           </div>
-          <div>
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Temporal Diagnostics</h2>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Filter monitoring data by timeline</p>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartData} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
+                <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+                <ReferenceArea y1={VITALS.HR.low} y2={VITALS.HR.high} fill="hsl(var(--primary))" fillOpacity={0.07} />
+                <XAxis dataKey="time" {...axisProps} minTickGap={40} />
+                <YAxis {...axisProps} ticks={hrTicks} domain={[hrTicks[0], hrTicks[hrTicks.length - 1]]} />
+                <Tooltip {...tooltipProps} />
+                <Line type="linear" dataKey="HR" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line type="linear" dataKey="Pulse" stroke="hsl(var(--muted-foreground))" strokeWidth={1.5} strokeDasharray="4 3" dot={false} isAnimationActive={false} />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block ml-1">
-              Start Record
-            </label>
-            <Input
-              type="date"
-              value={dateFrom}
-              max={dateTo}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full bg-white/50 border-white/20 focus:ring-primary/20 rounded-xl h-11 font-bold text-slate-700 transition-all hover:bg-white"
-            />
+        </Card>
+
+        <Card className="p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">SpO₂ <span className="font-normal text-muted-foreground">(%)</span></h3>
+            <div className="flex gap-4 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-primary" />SpO₂</span>
+              <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-destructive" />Alert limit 90</span>
+            </div>
           </div>
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block ml-1">
-              End Record
-            </label>
-            <Input
-              type="date"
-              value={dateTo}
-              min={dateFrom}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="w-full bg-white/50 border-white/20 focus:ring-primary/20 rounded-xl h-11 font-bold text-slate-700 transition-all hover:bg-white"
-            />
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartData} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
+                <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+                <XAxis dataKey="time" {...axisProps} minTickGap={40} />
+                <YAxis {...axisProps} ticks={spo2Ticks} domain={[spo2Ticks[0], spo2Ticks[spo2Ticks.length - 1]]} />
+                <ReferenceLine y={VITALS.SpO2.low} stroke="hsl(var(--destructive))" strokeDasharray="4 3" />
+                <Tooltip {...tooltipProps} />
+                <Line type="linear" dataKey="SpO2" name="SpO₂" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} isAnimationActive={false} />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
-          <div className="flex items-end">
-            <Button
-              variant="outline"
-              onClick={clearFilters}
-              className="w-full h-11 rounded-xl hover:bg-white uppercase text-[10px] font-bold tracking-widest border-white/20"
-            >
-              Reset Console Filters
-            </Button>
-          </div>
-        </div>
+        </Card>
+      </div>
+
+      {/* Range over the period */}
+      <Card className="overflow-hidden">
+        <h3 className="border-b px-4 py-3 text-sm font-semibold">Lowest and highest</h3>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Parameter</TableHead>
+              <TableHead className="text-right">Lowest</TableHead>
+              <TableHead className="hidden sm:table-cell">Recorded</TableHead>
+              <TableHead className="text-right">Highest</TableHead>
+              <TableHead className="hidden sm:table-cell">Recorded</TableHead>
+              <TableHead className="hidden md:table-cell">Reference</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rangeRows.map((row) => (
+              <TableRow key={row.label}>
+                <TableCell className="py-2 font-medium">
+                  {row.label} <span className="font-normal text-muted-foreground">({row.unit})</span>
+                </TableCell>
+                <TableCell className="py-2 text-right">{rangeCell(row.low, row.key, row.limits)}</TableCell>
+                <TableCell className="hidden py-2 text-muted-foreground sm:table-cell">{row.low ? row.lowAt : ''}</TableCell>
+                <TableCell className="py-2 text-right">{rangeCell(row.high, row.key, row.limits)}</TableCell>
+                <TableCell className="hidden py-2 text-muted-foreground sm:table-cell">{row.high ? row.highAt : ''}</TableCell>
+                <TableCell className="hidden py-2 text-muted-foreground md:table-cell">{row.limits ? referenceText(row.key) : '—'}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </Card>
 
-      {/* Clinical Session Insights Header */}
-      <div className="flex items-center justify-between px-6 py-4">
-        <div className="flex items-center gap-4">
-          <div className="flex h-10 w-1.5 bg-primary rounded-full"></div>
+      {/* Readings log */}
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
           <div>
-            <h2 className="text-2xl font-bold text-slate-900 tracking-tight leading-none mb-1">Session Analytics</h2>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest opacity-70">Clinical Extreme Tracking</p>
+            <h3 className="text-sm font-semibold">Readings log</h3>
+            <p className="text-xs text-muted-foreground">
+              Showing {Math.min(100, filteredVitals.length)} of {filteredVitals.length} readings, newest first
+            </p>
           </div>
-        </div>
-        <div />
-      </div>
-
-      {/* Professional Medical Vital Panel - Formal Analysis Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 px-4 pb-8">
-        {[
-          { label: 'Heart Rate', value: extremes.hr, unit: 'BPM', color: 'rose', icon: Heart, type: 'single' },
-          { label: 'Pulse Rate', value: extremes.pulse, unit: 'BPM', color: 'rose', icon: Activity, type: 'single' },
-          { label: 'Saturation', value: extremes.spo2, unit: '% SpO2', color: 'cyan', icon: Wind, type: 'single' },
-          { label: 'ETCO2', value: extremes.etco2, unit: 'mmHg', color: 'emerald', icon: Thermometer, type: 'single' },
-          { label: 'ABP System', value: extremes.abp, unit: 'mmHg', color: 'amber', icon: BarChart2, type: 'pressure' },
-          { label: 'PAP Pulmon', value: extremes.pap, unit: 'mmHg', color: 'amber', icon: TrendingUp, type: 'pressure' },
-          { label: 'awRR Resp', value: extremes.awrr, unit: '/min', color: 'blue', icon: Waves, type: 'single' },
-        ].map((item, idx) => (
-          <Card
-            key={idx}
-            className="group relative flex flex-col overflow-hidden rounded-xl border-2 border-slate-100 bg-white shadow-sm transition-all duration-300 hover:border-primary/20 animate-fade-in-up"
-            style={{ animationDelay: `${idx * 50}ms` }}
-          >
-            {/* Header Section */}
-            <div className="p-6 pb-4 border-b border-slate-50 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className={`p-2.5 rounded-xl bg-${item.color}-50 text-${item.color}-500 shadow-sm`}>
-                  <item.icon className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-widest">{item.label}</h3>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{item.unit}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Analysis Grid */}
-            <div className="grid grid-cols-2 bg-slate-50/30">
-              {/* MAX Block */}
-              <div className="p-6 border-r border-slate-50 flex flex-col items-center">
-                <div className="flex items-center gap-1.5 mb-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">MAX</span>
-                </div>
-                <div className="flex flex-col items-center">
-                  {item.type === 'single' ? (
-                    <span className={`text-4xl font-mono font-bold text-slate-900 tracking-tighter`}>
-                      {(item.value as any).max}
-                    </span>
-                  ) : (
-                    <div className="flex items-baseline gap-0.5">
-                      <span className="text-3xl font-mono font-bold text-slate-900 tracking-tighter">{(item.value as any).sysMax}</span>
-                      <span className="text-xl font-mono font-bold text-slate-300">/</span>
-                      <span className="text-xl font-mono font-bold text-slate-500 tracking-tighter">{(item.value as any).diaMax}</span>
-                    </div>
-                  )}
-                  <div className="mt-2 text-[8px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-100 shadow-sm">
-                    {(item.value as any).maxTime || (item.value as any).sysMaxTime}
-                  </div>
-                </div>
-              </div>
-
-              {/* MIN Block */}
-              <div className="p-6 flex flex-col items-center">
-                <div className="flex items-center gap-1.5 mb-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-200"></span>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">MIN</span>
-                </div>
-                <div className="flex flex-col items-center">
-                  {item.type === 'single' ? (
-                    <span className="text-4xl font-mono font-bold text-slate-400 tracking-tighter">
-                      {(item.value as any).min}
-                    </span>
-                  ) : (
-                    <div className="flex items-baseline gap-0.5">
-                      <span className="text-3xl font-mono font-bold text-slate-400 tracking-tighter">{(item.value as any).sysMin}</span>
-                      <span className="text-xl font-mono font-bold text-slate-200">/</span>
-                      <span className="text-xl font-mono font-bold text-slate-300 tracking-tighter">{(item.value as any).diaMin}</span>
-                    </div>
-                  )}
-                  <div className="mt-2 text-[8px] font-bold text-slate-400 bg-white/50 px-2 py-0.5 rounded-full border border-slate-50">
-                    {(item.value as any).minTime || (item.value as any).sysMinTime}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      {/* Dynamic Vitals - Extra Parameters Section */}
-      {vitalsHistory.length > 0 && vitalsHistory[vitalsHistory.length - 1].additional_data && Object.keys(vitalsHistory[vitalsHistory.length - 1].additional_data || {}).length > 0 && (
-        <div className="mb-8 animate-fade-in-up delay-500">
-          <div className="flex items-center gap-4 mb-4 px-6">
-            <div className="flex h-8 w-1.5 bg-indigo-500 rounded-full"></div>
-            <div>
-              <h2 className="text-xl font-bold text-slate-900 tracking-tight leading-none mb-1">Extended Diagnostics</h2>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest opacity-70">Dynamically Detected Parameters</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 px-4">
-            {Object.entries(vitalsHistory[vitalsHistory.length - 1].additional_data || {}).map(([key, value], idx) => (
-              <Card
-                key={`extra-${idx}`}
-                className="group relative flex flex-col overflow-hidden rounded-xl border border-indigo-100 bg-white p-4 shadow-sm transition-all duration-300 hover:shadow-md"
-              >
-                <div className="flex flex-col items-center">
-                  <h3 className="text-[10px] font-bold text-indigo-800 uppercase tracking-[0.1em] text-center mb-1">{key}</h3>
-                  <span className="text-2xl font-bold text-slate-800 tracking-tighter leading-none">{String(value)}</span>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-fade-in-up delay-700">
-        <Card className="p-0 overflow-hidden bg-slate-950 border-slate-800 shadow-md rounded-xl border-2 group">
-          <div className="bg-slate-900/80 px-8 py-4 border-b border-slate-800 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-slate-200 tracking-tight uppercase">Heart Dynamics</h2>
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">HR & Pulse Correlation</p>
-              </div>
-            </div>
-            <div className="flex gap-4">
-              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-rose-500">
-                <span className="w-2 h-2 rounded-full bg-rose-500"></span> HR
-              </span>
-              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-rose-300/60">
-                <span className="w-2 h-2 rounded-full bg-rose-300/40"></span> Pulse
-              </span>
-            </div>
-          </div>
-
-          <div className="p-8 relative h-[350px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData}>
-                <defs>
-                  <linearGradient id="colorHR" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="1 4" stroke="#1e293b" vertical={true} />
-                <XAxis dataKey="time" hide />
-                <YAxis domain={['dataMin - 5', 'dataMax + 5']} stroke="#475569" fontSize={10} fontWeight="900" tickLine={false} axisLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderRadius: '12px',
-                    border: '1px solid #1e293b',
-                    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
-                    fontSize: '11px',
-                    color: '#f8fafc'
-                  }}
-                />
-                <Area type="monotone" dataKey="HR" stroke="#f43f5e" strokeWidth={3} fillOpacity={1} fill="url(#colorHR)" isAnimationActive={false} />
-                <Area type="monotone" dataKey="Pulse" stroke="#fda4af66" strokeWidth={2} strokeDasharray="5 5" fill="transparent" isAnimationActive={false} />
-              </AreaChart>
-            </ResponsiveContainer>
-            {/* Scan Line Effect */}
-            <div className="absolute top-0 right-0 bottom-0 w-px bg-rose-500/20 shadow-[0_0_15px_rgba(244,63,94,0.3)] z-20 animate-[scan-line_4s_linear_infinite]"></div>
-          </div>
-        </Card>
-
-        <Card className="p-0 overflow-hidden bg-slate-950 border-slate-800 shadow-md rounded-xl border-2 group">
-          <div className="bg-slate-900/80 px-8 py-4 border-b border-slate-800 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-slate-200 tracking-tight uppercase">Ventilation Index</h2>
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse"></span>
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">SpO2 Oxygen Saturation</p>
-              </div>
-            </div>
-            <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-cyan-500">
-              <span className="w-2 h-2 rounded-full bg-cyan-500"></span> SpO2
-            </span>
-          </div>
-
-          <div className="p-8 relative h-[350px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData}>
-                <defs>
-                  <linearGradient id="colorSpO2" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="1 4" stroke="#1e293b" vertical={true} />
-                <XAxis dataKey="time" hide />
-                <YAxis domain={[80, 100]} stroke="#475569" fontSize={10} fontWeight="900" tickLine={false} axisLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderRadius: '12px',
-                    border: '1px solid #1e293b',
-                    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
-                    fontSize: '11px',
-                    color: '#f8fafc'
-                  }}
-                />
-                <Area type="monotone" dataKey="SpO2" stroke="#06b6d4" strokeWidth={3} fillOpacity={1} fill="url(#colorSpO2)" isAnimationActive={false} />
-              </AreaChart>
-            </ResponsiveContainer>
-            {/* Scan Line Effect */}
-            <div className="absolute top-0 right-0 bottom-0 w-px bg-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.3)] z-20 animate-[scan-line_4s_linear_infinite]"></div>
-          </div>
-        </Card>
-      </div>
-
-      {/* Real-Time Monitoring Data Table */}
-      <Card className="p-8 bg-white/60 backdrop-blur-md border-white/20 shadow-sm rounded-xl overflow-hidden animate-fade-in-up delay-1000">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-6">
-          <div>
-            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Clinical Monitoring Intelligence</h2>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">High-fidelity vitals acquisition log</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={fetchVitalsHistory}
-              className="gap-2 rounded-xl h-10 hover:bg-white border-white/20 uppercase text-[10px] font-bold tracking-widest"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Sync
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={fetchVitalsHistory}>
+              <RefreshCw className="mr-2 h-3.5 w-3.5" /> Refresh
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={exportToCSV}
-              className="gap-2 rounded-xl h-10 hover:bg-white border-white/20 uppercase text-[10px] font-bold tracking-widest"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export
+            <Button variant="outline" size="sm" onClick={exportToCSV}>
+              <Download className="mr-2 h-3.5 w-3.5" /> Export CSV
             </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={clearAllVitals}
-              className="gap-2 rounded-xl h-10 uppercase text-[10px] font-bold tracking-widest"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              Delete
+            <Button variant="outline" size="sm" onClick={clearAllVitals} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+              <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete all
             </Button>
           </div>
         </div>
 
-        <div className="rounded-lg border border-white/20 overflow-hidden bg-white/40 shadow-inner">
-          <div className="overflow-x-auto max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200">
-            <Table>
-              <TableHeader className="sticky top-0 bg-slate-50/80 backdrop-blur-md z-10 border-b border-white/20">
-                <TableRow className="hover:bg-transparent border-none">
-                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest py-4">Timestamp</TableHead>
-                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Source</TableHead>
-                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">HR</TableHead>
-                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">Pulse</TableHead>
-                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">SpO2</TableHead>
-                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">ABP</TableHead>
-                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">PAP</TableHead>
-                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">EtCO2</TableHead>
-                  <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">awRR</TableHead>
-                  {/* Dynamic Headers */}
-                  {Array.from(new Set(filteredVitals.flatMap(v => Object.keys(v.additional_data || {})))).map(key => (
-                    <TableHead key={key} className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest text-center">{key}</TableHead>
+        <div className="max-h-[480px] overflow-auto">
+          <table className="w-full caption-bottom text-sm">
+            <TableHeader className="sticky top-0 z-10 bg-muted">
+              <TableRow>
+                <TableHead className="h-9">Time</TableHead>
+                <TableHead className="h-9">Source</TableHead>
+                {READINGS.map(({ key }) => (
+                  <TableHead key={key} className="h-9 whitespace-nowrap text-right">{key === 'SpO2' ? 'SpO₂' : key === 'EtCO2' ? 'EtCO₂' : key}</TableHead>
+                ))}
+                {extraKeys.map((key) => (
+                  <TableHead key={key} className="h-9 text-right">{key}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredVitals.slice(0, 100).map((record, index) => (
+                <TableRow key={record.vital_id || index}>
+                  <TableCell className="whitespace-nowrap py-2">{formatDateTime(record.created_at)}</TableCell>
+                  <TableCell className="py-2 capitalize text-muted-foreground">{record.source || '—'}</TableCell>
+                  {READINGS.map(({ key, field }) => (
+                    <TableCell key={key} className={`whitespace-nowrap py-2 text-right ${flagTextClass(vitalFlag(key, record[field]))}`}>
+                      {record[field] ?? '—'}
+                    </TableCell>
+                  ))}
+                  {extraKeys.map((key) => (
+                    <TableCell key={key} className="py-2 text-right">{record.additional_data?.[key] ?? '—'}</TableCell>
                   ))}
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredVitals
-                  .slice()
-                  .slice(0, 100)
-                  .map((record, index) => (
-                    <TableRow
-                      key={record.vital_id || index}
-                      className="hover:bg-white/60 transition-colors border-b border-white/10 group"
-                    >
-                      <TableCell className="font-bold text-slate-700 text-xs">
-                        {new Date(record.created_at).toLocaleString()}
-                      </TableCell>
-                      <TableCell>
-                        <span className={`px-3 py-1 rounded-lg text-[9px] font-bold uppercase tracking-widest border ${record.source === 'camera'
-                          ? 'bg-blue-50 text-blue-600 border-blue-100'
-                          : record.source === 'video'
-                            ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
-                            : 'bg-slate-50 text-slate-600 border-slate-100'
-                          }`}>
-                          {record.source || 'N/A'}
-                        </span>
-                      </TableCell>
-                      <TableCell className={`text-center font-bold text-sm ${getStatusColor(record.hr, 'hr')}`}>
-                        {record.hr ?? '-'}
-                      </TableCell>
-                      <TableCell className={`text-center font-bold text-sm ${getStatusColor(record.pulse, 'hr')}`}>
-                        {record.pulse ?? '-'}
-                      </TableCell>
-                      <TableCell className={`text-center font-bold text-sm ${getStatusColor(record.spo2, 'spo2')}`}>
-                        {record.spo2 ?? '-'}
-                      </TableCell>
-                      <TableCell className="text-center font-bold text-xs text-slate-500">
-                        {record.abp ?? '-'}
-                      </TableCell>
-                      <TableCell className="text-center font-bold text-xs text-slate-500">
-                        {record.pap ?? '-'}
-                      </TableCell>
-                      <TableCell className={`text-center font-bold text-sm ${getStatusColor(record.etco2, 'etco2')}`}>
-                        {record.etco2 ?? '-'}
-                      </TableCell>
-                      <TableCell className={`text-center font-bold text-sm ${getStatusColor(record.awrr, 'awrr')}`}>
-                        {record.awrr ?? '-'}
-                      </TableCell>
-                      {/* Dynamic Cells */}
-                      {Array.from(new Set(filteredVitals.flatMap(v => Object.keys(v.additional_data || {})))).map(key => (
-                        <TableCell key={key} className="text-center font-bold text-xs text-emerald-600">
-                          {record.additional_data?.[key] ?? '-'}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
-          </div>
-          <div className="p-6 border-t border-white/20 bg-slate-50/40 backdrop-blur-sm flex items-center justify-between">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">
-              Showing <span className="text-slate-900">
-                {Math.min(100, filteredVitals.length)}
-              </span> of <span className="text-slate-900">
-                {filteredVitals.length}
-              </span> telemetry records
-            </p>
-            <div className="flex gap-1">
-              {[1, 2, 3].map(i => <div key={i} className="w-1 h-1 rounded-full bg-slate-300"></div>)}
-            </div>
-          </div>
+              ))}
+              {filteredVitals.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={2 + READINGS.length} className="py-10 text-center text-muted-foreground">
+                    {vitalsHistory.length === 0
+                      ? 'No readings for this patient yet. Start analysis on the live monitoring tab.'
+                      : 'No readings in the selected period.'}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </table>
         </div>
       </Card>
     </div>

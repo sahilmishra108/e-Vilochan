@@ -1,64 +1,46 @@
-import { Card } from "@/components/ui/card";
-import { Activity } from "lucide-react";
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { VITALS, VitalKey, flagTextClass, isOutOfRange, referenceText, vitalFlag } from '@/lib/vitals';
 
 interface VitalCardProps {
-  label: string;
+  label: VitalKey;
   value: string | number | null;
-  unit: string;
-  trend?: 'stable' | 'up' | 'down';
+  unit?: string;
 }
 
-const VitalCard = ({ label, value, unit, trend = 'stable' }: VitalCardProps) => {
-  const getValueColor = () => {
-    if (value === null || value === 'N/A') return 'text-muted-foreground';
-
-    // Define normal ranges for different vitals
-    const numValue = typeof value === 'string' ? parseInt(value.split('/')[0]) : value;
-
-    if (label === 'HR' || label === 'Pulse') {
-      if (numValue < 60 || numValue > 100) return 'text-alert';
-      if (numValue < 70 || numValue > 90) return 'text-[hsl(var(--vital-warning))]';
-      return 'text-[hsl(var(--vital-success))]';
-    }
-
-    if (label === 'SpO2') {
-      if (numValue < 90) return 'text-alert';
-      if (numValue < 95) return 'text-[hsl(var(--vital-warning))]';
-      return 'text-[hsl(var(--vital-success))]';
-    }
-
-    return 'text-foreground';
-  };
+/**
+ * One vital sign: name, value, unit and reference range. An out-of-range value
+ * is marked with a word and an arrow as well as colour.
+ */
+const VitalCard = ({ label, value, unit }: VitalCardProps) => {
+  const spec = VITALS[label];
+  const shown = value === null || value === undefined || value === '' || value === 'N/A' ? null : value;
+  const flag = vitalFlag(label, shown);
 
   return (
-    <Card className="p-6 bg-card border-border hover:border-primary/50 transition-all duration-300">
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <Activity className="w-5 h-5 text-primary" />
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-            {label}
-          </h3>
-        </div>
+    <div
+      className={cn(
+        'rounded-lg border bg-card p-3',
+        isOutOfRange(flag) && 'border-destructive/50 bg-destructive/[0.04]',
+      )}
+    >
+      <div className="flex min-h-5 items-center justify-between gap-2">
+        <span className="truncate text-xs font-medium text-muted-foreground">{spec.name}</span>
+        {isOutOfRange(flag) && (
+          <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-destructive">
+            {flag === 'high' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+            {flag === 'high' ? 'High' : 'Low'}
+          </span>
+        )}
       </div>
-
-      <div className="flex items-baseline gap-2">
-        <span className={`text-3xl font-bold tabular-nums ${getValueColor()}`}>
-          {value ?? 'N/A'}
+      <div className="mt-1 flex items-baseline gap-1">
+        <span className={cn('text-2xl font-semibold tabular-nums', shown === null && 'text-muted-foreground', flagTextClass(flag))}>
+          {shown ?? '—'}
         </span>
-        <span className="text-sm text-muted-foreground font-medium self-end mb-1">
-          {unit}
-        </span>
+        <span className="text-xs text-muted-foreground">{unit ?? spec.unit}</span>
       </div>
-
-      <div className="mt-3 flex items-center gap-2">
-        <div className="h-1 flex-1 bg-muted rounded-full overflow-hidden">
-          <div
-            className={`h-full ${getValueColor().replace('text-', 'bg-')} transition-all duration-300`}
-            style={{ width: value ? '75%' : '0%' }}
-          />
-        </div>
-      </div>
-    </Card>
+      <div className="mt-1 text-[11px] text-muted-foreground">Ref {referenceText(label)}</div>
+    </div>
   );
 };
 

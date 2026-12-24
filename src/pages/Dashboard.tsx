@@ -2,34 +2,39 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Dashboard from "@/components/Dashboard";
 import CameraFeed from "@/components/CameraFeed";
 import DoctorRealTimeVitals from "@/components/DoctorRealTimeVitals";
+import AppHeader from "@/components/AppHeader";
 
-import { Activity, Camera, FileVideo, Home, MessageSquare, Pill, Video, Loader2, Brain, ChevronLeft, ChevronRight, Eye, RotateCw, Zap, Menu, FileEdit, Save, X } from "lucide-react";
+import { Activity, AlertCircle, Camera, ChevronLeft, ClipboardList, FileEdit, Loader2, MessageSquare, Pill, RotateCw, Save, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useEffect, useState } from "react";
-import PrescriptionSheet, { PrescriptionView } from "@/components/PrescriptionSheet";
+import { PrescriptionView } from "@/components/PrescriptionSheet";
 import ChatSheet, { ChatView } from "@/components/ChatSheet";
 import ConnectWithPatient from "@/components/ConnectWithPatient";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
-import QuestionnaireSheet, { QuestionnaireView } from "@/components/QuestionnaireSheet";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from "@/contexts/AuthContext";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { AlertCircle } from "lucide-react";
 import { io } from "socket.io-client";
 import { useToast } from "@/components/ui/use-toast";
 import { API_BASE_URL } from '@/config';
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Bell, FlaskConical as Flask } from "lucide-react";
+import { bedLabel, formatDate, patientCode } from "@/lib/vitals";
+
+const Fact = ({ label, value }: { label: string; value: React.ReactNode }) => (
+  <div className="flex items-baseline gap-1.5">
+    <dt className="text-muted-foreground">{label}</dt>
+    <dd className="font-medium">{value}</dd>
+  </div>
+);
+
+const tabClass =
+  "shrink-0 gap-2 rounded-none border-b-2 border-transparent bg-transparent px-3 pb-2.5 pt-2 text-sm font-medium text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none";
 
 const DashboardPage = () => {
   const [searchParams] = useSearchParams();
   const [currentTab, setCurrentTab] = useState("dashboard");
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [notFound, setNotFound] = useState(false);
   const { authFetch } = useAuth();
   const patientId = searchParams.get("patientId");
 
@@ -73,8 +78,8 @@ const DashboardPage = () => {
       if (message.sender_id === user.doctor_id) return;
 
       toast({
-        title: `New Message from ${message.sender_name}`,
-        description: message.message_type === 'audio' ? '🎤 Voice Message' : (message.message_type === 'image' ? '📷 Image' : message.content),
+        title: `New message from ${message.sender_name}`,
+        description: message.message_type === 'audio' ? 'Voice message' : (message.message_type === 'image' ? 'Image' : message.content),
         duration: 5000,
         action: (
           <Button variant="outline" size="sm" onClick={() => setCurrentTab("chat")}>
@@ -89,14 +94,13 @@ const DashboardPage = () => {
       if (user.role === 'staff') return;
 
       toast({
-        title: "Live Monitoring Active",
+        title: "Live monitoring started",
         description: `${data.staff_name} has started real-time analysis for Patient #${data.patient_id?.toString().padStart(4, '0') || 'Unknown'}`,
         duration: 8000,
         action: data.patient_id ? (
           <Button
             variant="default"
             size="sm"
-            className="bg-primary hover:bg-primary/90 text-white font-bold"
             onClick={() => {
               const url = new URL(window.location.href);
               url.searchParams.set('patientId', data.patient_id);
@@ -105,7 +109,7 @@ const DashboardPage = () => {
               window.location.reload();
             }}
           >
-            View Live Analytics
+            View live readings
           </Button>
         ) : undefined,
       });
@@ -123,6 +127,7 @@ const DashboardPage = () => {
         const data = await response.json();
         setPatient(data);
       }
+      setNotFound(!response.ok);
     } catch (error) {
       console.error("Failed to fetch patient details", error);
     }
@@ -145,7 +150,7 @@ const DashboardPage = () => {
         setSbarData(data.summary);
         setSbarContent(data.summary);
         if (data.isStored) {
-          toast({ title: "Clinical Summary Loaded", description: "Retrieved saved SBAR report." });
+          toast({ title: "Saved summary loaded" });
         }
       }
     } catch (error) {
@@ -171,184 +176,74 @@ const DashboardPage = () => {
       if (response.ok) {
         setSbarData(sbarContent);
         setIsEditingSBAR(false);
-        toast({ title: "Success", description: "Clinical SBAR summary saved successfully." });
+        toast({ title: "SBAR summary saved" });
       } else {
         throw new Error('Failed to save');
       }
     } catch (error) {
       console.error("Failed to save SBAR", error);
-      toast({ title: "Save Failed", description: "Could not save changes.", variant: "destructive" });
+      toast({ title: "Save failed", description: "Your changes were not saved.", variant: "destructive" });
     }
   };
 
-  const SidebarContent = ({ isCollapsed = false, onNavItemClick = () => { } }) => (
-    <div className="flex flex-col h-full">
-      {/* Sidebar Header */}
-      <div className={`shrink-0 border-b border-white/5 bg-white/[0.02] overflow-hidden transition-all duration-500 ${isCollapsed ? 'p-4' : 'p-6'}`}>
-        <div className="flex items-center gap-3">
-          <img
-            src="/eye logo.png"
-            alt="e-Vilochan Logo"
-            className={`h-8 w-auto transition-all duration-500 ${isCollapsed ? 'mx-auto' : ''}`}
-          />
-          {!isCollapsed && (
-            <h1 className="text-sm font-bold tracking-tight text-white animate-in fade-in slide-in-from-left-2 duration-500 uppercase">
-              <span className="text-[11px] lowercase opacity-80">e</span>-Vilochan
-            </h1>
-          )}
-        </div>
-      </div>
+  const isClinician = user?.role === 'doctor' || user?.role === 'admin';
 
-      <ScrollArea className={`flex-1 py-6 scrollbar-none transition-all duration-500 ${isCollapsed ? 'px-2' : 'px-4'}`}>
-        <nav className="space-y-6 pb-8">
-          <div>
-            {!isCollapsed && (
-              <p className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.25em] mb-4 ml-3 opacity-60 animate-in fade-in duration-500">System Navigation</p>
-            )}
-            <div className="space-y-1.5">
-              {[
-                { id: 'dashboard', icon: Activity, label: 'Dashboard', glow: 'bg-primary' },
-                { id: 'camera', icon: Camera, label: user?.role === 'doctor' || user?.role === 'admin' ? 'Real Time Analytics' : 'Live Camera', glow: 'bg-blue-500' },
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setCurrentTab(item.id);
-                    onNavItemClick();
-                  }}
-                  className={`w-full flex items-center gap-4 py-3 rounded-lg transition-all duration-300 group relative
-                      ${currentTab === item.id
-                      ? 'bg-white/10 text-white border border-white/10'
-                      : 'text-slate-400 hover:text-white hover:bg-white/[0.03]'}
-                      ${isCollapsed ? 'justify-center px-0' : 'px-3 overflow-hidden'}
-                    `}
-                  title={isCollapsed ? item.label : ''}
-                >
-                  {currentTab === item.id && (
-                    <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full ${item.glow}`} />
-                  )}
-                  <div className={`p-2 rounded-xl transition-all duration-300 shrink-0
-                      ${currentTab === item.id
-                      ? `${item.glow} text-white shadow-lg ${item.glow}/30 scale-110`
-                      : 'bg-white/5 group-hover:bg-white/10 text-slate-500'}
-                    `}>
-                    <item.icon className="w-4.5 h-4.5" />
-                  </div>
-                  {!isCollapsed && (
-                    <span className="text-xs font-bold tracking-wide uppercase whitespace-nowrap animate-in fade-in slide-in-from-left-2 duration-500">{item.label}</span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
+  const tabs = [
+    { id: 'dashboard', label: 'Overview', icon: Activity },
+    { id: 'camera', label: isClinician ? 'Live readings' : 'Live camera', icon: Camera },
+    { id: 'sbar', label: 'SBAR summary', icon: ClipboardList },
+    { id: 'prescription', label: 'Prescriptions', icon: Pill },
+    { id: 'chat', label: 'Team chat', icon: MessageSquare },
+  ];
 
-          <div>
-            {!isCollapsed && (
-              <p className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.25em] mb-4 ml-3 opacity-60 animate-in fade-in duration-500">Clinical Actions</p>
-            )}
-            <div className="space-y-1.5">
-              {[
-                { id: 'sbar', icon: Brain, label: 'AI SBAR Summary', glow: 'bg-purple-500' },
-                { id: 'prescription', icon: Pill, label: 'Prescription', glow: 'bg-emerald-500' },
-                { id: 'chat', icon: MessageSquare, label: 'Clinical Chat', glow: 'bg-blue-500' },
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setCurrentTab(item.id);
-                    onNavItemClick();
-                  }}
-                  className={`w-full flex items-center gap-4 py-3 rounded-lg transition-all duration-300 group relative
-                      ${currentTab === item.id ? "bg-white/10 text-white border border-white/10" : "text-slate-400 hover:text-white hover:bg-white/[0.03]"}
-                      ${isCollapsed ? 'justify-center px-0' : 'px-3 overflow-hidden'}
-                    `}
-                  title={isCollapsed ? item.label : ''}
-                >
-                  {currentTab === item.id && <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full ${item.glow}`} />}
-                  <div className={`p-2 rounded-xl transition-all duration-300 shrink-0 ${currentTab === item.id ? `${item.glow} text-white shadow-lg ${item.glow}/30 scale-110` : "bg-white/5 text-slate-500 group-hover:bg-white/10"}`}>
-                    <item.icon className="w-4.5 h-4.5" />
-                  </div>
-                  {!isCollapsed && (
-                    <span className="text-xs font-bold tracking-wide uppercase whitespace-nowrap animate-in fade-in slide-in-from-left-2 duration-500">{item.label}</span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-        </nav>
-      </ScrollArea>
-
-      <div className={`shrink-0 border-t border-white/5 bg-white/[0.01] space-y-4 overflow-hidden transition-all duration-500 ${isCollapsed ? 'p-4' : 'p-6'}`}>
-        <Link to="/" className="block">
-          <Button variant="ghost" className={`w-full justify-start gap-4 h-12 rounded-lg hover:bg-red-500/10 text-slate-500 hover:text-red-400 transition-all group relative ${isCollapsed ? 'px-0 justify-center' : 'px-4 overflow-hidden'}`}>
-            <div className="p-2 bg-white/5 rounded-xl group-hover:bg-red-500/20 transition-colors shrink-0">
-              <Home className="w-4 h-4" />
-            </div>
-            {!isCollapsed && <span className="text-xs font-bold uppercase tracking-wider whitespace-nowrap animate-in fade-in slide-in-from-left-2 duration-500">Exit Console</span>}
+  if (!patientId || notFound) {
+    return (
+      <div className="min-h-screen bg-background">
+        <AppHeader />
+        <main className="mx-auto max-w-md px-4 py-24 text-center">
+          <h1 className="text-lg font-semibold">{notFound ? 'Patient not found' : 'No patient selected'}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {notFound
+              ? 'This record does not exist or belongs to another hospital.'
+              : 'Open a patient from the ICU census to see their readings.'}
+          </p>
+          <Button asChild className="mt-6">
+            <Link to="/patients">Go to ICU census</Link>
           </Button>
-        </Link>
+        </main>
       </div>
-    </div>
-  );
+    );
+  }
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden font-sans selection:bg-primary/20 selection:text-primary">
-      {/* Dynamic Background */}
-      <div className="fixed inset-0 z-0 pointer-events-none">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:24px_24px] animate-grid-flow"></div>
-        <div className="absolute top-0 left-0 right-0 h-full bg-primary/5"></div>
-      </div>
+    <div className="flex min-h-screen flex-col bg-background">
+      <AppHeader />
 
-      {/* Desktop Sidebar */}
-      <aside className={`hidden lg:flex h-full bg-slate-900/95 backdrop-blur-2xl border-r border-white/5 z-30 flex-col animate-slide-in-right relative shadow-[20px_0_40px_rgba(0,0,0,0.3)] transition-all duration-500 ease-in-out ${isSidebarCollapsed ? 'w-20' : 'w-72'}`}>
-        {/* Sidebar Toggle Button */}
-        <button
-          onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-          className="absolute -right-3 top-10 w-6 h-6 bg-primary rounded-full flex items-center justify-center text-white border-2 border-slate-900 transition-all shadow-lg z-50"
-        >
-          {isSidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-        </button>
+      <Tabs value={currentTab} onValueChange={setCurrentTab} className="flex flex-1 flex-col">
+        {/* Patient identity banner: stays with every tab so the record in view is never in doubt */}
+        <div className="border-b bg-card">
+          <div className="mx-auto w-full max-w-7xl px-4 pt-3 md:px-6">
+            <Link to="/patients" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+              <ChevronLeft className="h-3.5 w-3.5" /> ICU census
+            </Link>
 
-        <SidebarContent isCollapsed={isSidebarCollapsed} />
-      </aside>
-
-      {/* Mobile Header & Sidebar */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-slate-900/95 backdrop-blur-3xl border-b border-white/5 z-40 flex items-center justify-between px-4">
-        <div className="flex items-center gap-3">
-          <img src="/eye logo.png" className="h-8 w-auto" alt="Logo" />
-          <h1 className="text-sm font-bold tracking-tight text-white uppercase">
-            <span className="text-[11px] lowercase opacity-80">e</span>-Vilochan
-          </h1>
-        </div>
-        <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 rounded-xl">
-              <Menu className="w-6 h-6" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-72 bg-slate-900 border-r border-white/5 text-white">
-            <SidebarContent onNavItemClick={() => setIsMobileMenuOpen(false)} />
-          </SheetContent>
-        </Sheet>
-      </header>
-
-      {/* Main Content Area */}
-      <main className="flex-1 h-full overflow-y-auto relative z-10 p-4 md:p-8 pt-20 lg:pt-8 transition-all duration-500">
-        <div className="max-w-7xl mx-auto">
-          <Tabs value={currentTab} onValueChange={setCurrentTab} className="space-y-8 animate-fade-in-up">
-            <TabsContent value="dashboard" className="space-y-6 animate-scale-in m-0 focus-visible:ring-0">
-              <Dashboard patientId={patientId} patientData={patient} />
+            <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 basis-96">
+                <h1 className="text-xl font-semibold">{patient?.patient_name ?? 'Loading patient…'}</h1>
+                {patient && (
+                  <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                    <Fact label="ID" value={patientCode(patient.patient_id)} />
+                    <Fact label="Age / sex" value={`${patient.age} y · ${patient.gender}`} />
+                    <Fact label="Bed" value={bedLabel(patient.bed_number)} />
+                    <Fact label="Unit" value={patient.icu_name ?? '—'} />
+                    <Fact label="Admitted" value={formatDate(patient.admission_date)} />
+                    <Fact label="Diagnosis" value={patient.diagnosis} />
+                  </dl>
+                )}
+              </div>
               {patient && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <ConnectWithPatient
-                    patientName={patient.patient_name}
-                    variant="grid"
-                  />
-                  <PrescriptionSheet
-                    patientId={patient.patient_id}
-                    patientName={patient.patient_name}
-                    hospitalName={patient.hospital_name || "e-Vilochan Hospital"}
-                  />
+                <div className="flex items-center gap-2">
+                  <ConnectWithPatient />
                   <ChatSheet
                     patientContext={{
                       id: patient.patient_id,
@@ -357,168 +252,123 @@ const DashboardPage = () => {
                       diagnosis: patient.diagnosis,
                       icuId: patient.icu_id
                     }}
+                    customButton={
+                      <Button variant="outline" size="sm">
+                        <MessageSquare className="mr-2 h-4 w-4" /> Message
+                      </Button>
+                    }
                   />
                 </div>
               )}
-            </TabsContent>
+            </div>
 
-            <TabsContent value="camera" className="space-y-6 animate-scale-in m-0 focus-visible:ring-0">
-              <div className="flex justify-between items-center bg-white/40 backdrop-blur-md p-6 rounded-xl border border-white/20 shadow-lg">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 bg-primary/10 rounded-lg text-primary">
-                    <Video className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-foreground">
-                      {user?.role === 'doctor' || user?.role === 'admin' ? 'Real-Time Vital Analytics' : 'Live Camera Stream'}
-                    </h2>
-                    <p className="text-xs text-slate-500 font-medium tracking-tight">
-                      {user?.role === 'doctor' || user?.role === 'admin' ? 'Streaming live vital signs from patient monitor' : 'Real-time computer vision analysis active'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="flex h-3 w-3 rounded-full bg-green-500 animate-pulse"></span>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-green-600">Active</span>
-                </div>
-              </div>
+            <TabsList className="mt-2 flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0">
+              {tabs.map((tab) => (
+                <TabsTrigger key={tab.id} value={tab.id} className={tabClass}>
+                  <tab.icon className="h-4 w-4" />
+                  {tab.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+        </div>
 
-              <div className="grid grid-cols-1 gap-6">
-                {user?.role === 'staff' ? (
-                  <CameraFeed patientId={patientId} />
-                ) : (
-                  <DoctorRealTimeVitals patientId={patientId} patientData={patient} />
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 md:px-6">
+          <TabsContent value="dashboard" className="m-0">
+            <Dashboard patientId={patientId} />
+          </TabsContent>
+
+          <TabsContent value="camera" className="m-0">
+            {user?.role === 'staff' ? (
+              <CameraFeed patientId={patientId} />
+            ) : (
+              <DoctorRealTimeVitals patientId={patientId} patientData={patient} />
+            )}
+          </TabsContent>
+
+          <TabsContent value="sbar" className="m-0">
+            <Card className="mx-auto max-w-4xl">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+                <div>
+                  <h2 className="text-base font-semibold">SBAR handover summary</h2>
+                  <p className="text-xs text-muted-foreground">Situation, background, assessment, recommendation</p>
+                </div>
+                {sbarData && !loadingSBAR && !isEditingSBAR && user?.role === 'doctor' && (
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => handleGenerateSBAR(true)}>
+                      <RotateCw className="mr-2 h-3.5 w-3.5" /> Regenerate
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setIsEditingSBAR(true)}>
+                      <FileEdit className="mr-2 h-3.5 w-3.5" /> Edit
+                    </Button>
+                  </div>
                 )}
               </div>
-            </TabsContent>
 
+              <div className="p-5">
+                <p className="mb-5 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  AI-generated draft. It can be wrong: check it against the chart before making any clinical decision.
+                </p>
 
-            <TabsContent value="sbar" className="space-y-6 animate-scale-in m-0 focus-visible:ring-0">
-              <div className="bg-white/40 backdrop-blur-xl rounded-xl border border-white/20 shadow-md overflow-hidden min-h-[600px] flex flex-col">
-                <div className="p-8 border-b border-white/10 bg-primary/10">
-                  <div className="flex items-center gap-4">
-                    <div className="p-3 bg-primary text-white rounded-lg shadow-lg">
-                      <Brain className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <h2 className="text-2xl font-bold text-slate-900 tracking-tight">AI SBAR Clinical Summary</h2>
-                      <p className="text-xs text-slate-500 font-medium uppercase tracking-widest mt-1">Intelligent Patient Context Analysis</p>
+                {loadingSBAR ? (
+                  <div className="space-y-3" aria-busy="true">
+                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Preparing summary…
+                    </p>
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-5/6" />
+                    <Skeleton className="h-20 w-full" />
+                  </div>
+                ) : !sbarData ? (
+                  <div className="py-10 text-center">
+                    <p className="mx-auto max-w-md text-sm text-muted-foreground">
+                      Summarise this patient's recorded readings and history for shift handover.
+                    </p>
+                    <Button onClick={() => handleGenerateSBAR(false)} className="mt-4">
+                      Generate summary
+                    </Button>
+                  </div>
+                ) : isEditingSBAR ? (
+                  <div className="space-y-3">
+                    <Textarea
+                      value={sbarContent}
+                      onChange={(e) => setSbarContent(e.target.value)}
+                      className="min-h-[420px] text-sm leading-relaxed"
+                      aria-label="SBAR summary text"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" onClick={() => { setIsEditingSBAR(false); setSbarContent(sbarData || ""); }}>
+                        <X className="mr-2 h-4 w-4" /> Cancel
+                      </Button>
+                      <Button onClick={handleSaveSBAR}>
+                        <Save className="mr-2 h-4 w-4" /> Save changes
+                      </Button>
                     </div>
                   </div>
-                </div>
-                <div className="flex-1 p-8">
-                  {loadingSBAR || !sbarData ? (
-                    <div className="space-y-6 h-full flex flex-col justify-center max-w-3xl mx-auto">
-                      {loadingSBAR ? (
-                        <div className="space-y-4">
-                          <div className="flex items-center gap-3 mb-8">
-                            <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                            <span className="text-sm font-bold text-slate-400 uppercase tracking-widest animate-pulse">Analyzing clinical data...</span>
-                          </div>
-                          <Skeleton className="h-6 w-3/4 rounded-lg" />
-                          <Skeleton className="h-4 w-full rounded-lg" />
-                          <Skeleton className="h-4 w-5/6 rounded-lg" />
-                          <Skeleton className="h-4 w-full rounded-lg" />
-                          <Skeleton className="h-20 w-full rounded-lg" />
-                        </div>
-                      ) : (
-                        <div className="text-center space-y-6 py-12">
-                          <div className="w-20 h-20 bg-primary/5 rounded-xl flex items-center justify-center mx-auto mb-4">
-                            <Brain className="w-10 h-10 text-primary/20" />
-                          </div>
-                          <h3 className="text-xl font-bold text-slate-900">Generate Clinical Summary</h3>
-                          <p className="text-slate-500 max-w-md mx-auto italic text-sm">Click the button below to generate a detailed Situation, Background, Assessment, and Recommendation summary using AI.</p>
-                          <Button onClick={() => handleGenerateSBAR(false)} className="bg-primary hover:bg-primary/90 text-white font-bold px-10 h-14 rounded-lg shadow-sm transition-all">
-                            <Zap className="w-5 h-5 mr-2" />
-                            Generate Report Now
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <ScrollArea className="h-[600px] pr-6">
-                      <div className="max-w-4xl mx-auto py-4">
-                        {isEditingSBAR ? (
-                          <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                            <Textarea
-                              value={sbarContent}
-                              onChange={(e) => setSbarContent(e.target.value)}
-                              className="min-h-[450px] p-8 text-lg leading-relaxed bg-white/80 backdrop-blur-sm border-2 border-primary/10 focus:border-primary/50 focus:ring-4 focus:ring-primary/10 rounded-xl shadow-inner resize-none font-medium text-slate-700"
-                              placeholder="Edit clinical summary..."
-                            />
-                            <div className="flex gap-3 justify-end sticky bottom-0 bg-white/80 backdrop-blur-xl p-4 rounded-lg border border-white/20 shadow-lg z-20">
-                              <Button variant="ghost" onClick={() => { setIsEditingSBAR(false); setSbarContent(sbarData || ""); }} className="gap-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl">
-                                <X className="w-4 h-4" /> Cancel
-                              </Button>
-                              <Button onClick={handleSaveSBAR} className="gap-2 bg-primary hover:bg-primary/90 text-white font-bold shadow-lg rounded-xl px-6">
-                                <Save className="w-4 h-4" /> Save Changes
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="relative group/edit">
-                            {user?.role === 'doctor' && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setIsEditingSBAR(true)}
-                                className="absolute -top-2 right-0 z-10 gap-2 bg-white/80 backdrop-blur-md border-primary/20 text-primary hover:bg-primary hover:text-white transition-all opacity-0 group-hover/edit:opacity-100 shadow-lg translate-y-2 duration-300 rounded-xl font-bold text-[10px] uppercase tracking-widest"
-                              >
-                                <FileEdit className="w-3.5 h-3.5" /> Edit Report
-                              </Button>
-                            )}
-                            <div className="prose prose-slate max-w-none prose-p:text-slate-600 prose-p:leading-relaxed prose-p:text-lg prose-strong:text-slate-900 prose-strong:font-bold prose-headings:font-bold prose-headings:tracking-tight prose-li:text-slate-600">
-                              <ReactMarkdown>{sbarData}</ReactMarkdown>
-                            </div>
-                          </div>
-                        )}
-
-                        {!isEditingSBAR && (
-                          <>
-                            {/* AI Precaution Footer */}
-                            <div className="mt-8 p-4 bg-amber-50/50 rounded-lg border border-amber-100/50 flex items-start gap-3">
-                              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                              <p className="text-[11px] font-medium text-amber-800/80 leading-relaxed italic">
-                                This clinical summary is generated by AI for preliminary review. AI may occasionally produce inaccuracies.
-                                <strong> Clinical verification and precaution are advised</strong> before making medical decisions.
-                              </p>
-                            </div>
-
-                            <div className="mt-8 p-6 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                                  {user?.role === 'doctor' ? 'Clinical Review Active' : 'Read-Only View'}
-                                </span>
-                              </div>
-                              {user?.role === 'doctor' && (
-                                <Button variant="ghost" size="sm" onClick={() => handleGenerateSBAR(true)} className="text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/5 rounded-xl">
-                                  <RotateCw className="w-3.5 h-3.5 mr-2" />
-                                  Dash-Regenerate
-                                </Button>
-                              )}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </ScrollArea>
-                  )}
-                </div>
+                ) : (
+                  <div className="prose prose-sm prose-slate max-w-none">
+                    <ReactMarkdown>{sbarData}</ReactMarkdown>
+                  </div>
+                )}
               </div>
-            </TabsContent>
+            </Card>
+          </TabsContent>
 
-            <TabsContent value="prescription" className="space-y-6 animate-scale-in m-0 focus-visible:ring-0">
-              {patient && (
-                <PrescriptionView
-                  patientId={patientId || ""}
-                  patientName={patient.patient_name}
-                  hospitalName={patient.hospital_name || "e-Vilochan Hospital"}
-                />
-              )}
-            </TabsContent>
+          <TabsContent value="prescription" className="m-0">
+            {patient && (
+              <PrescriptionView
+                patientId={patientId || ""}
+                patientName={patient.patient_name}
+                hospitalName={patient.hospital_name || "e-Vilochan Hospital"}
+              />
+            )}
+          </TabsContent>
 
-            <TabsContent value="chat" className="space-y-6 animate-scale-in m-0 focus-visible:ring-0">
-              {patient && (
+          <TabsContent value="chat" className="m-0">
+            {patient && (
+              <div className="h-[calc(100vh-18rem)] min-h-[480px]">
                 <ChatView
                   patientContext={{
                     id: patient.patient_id,
@@ -528,12 +378,12 @@ const DashboardPage = () => {
                     icuId: patient.icu_id
                   }}
                 />
-              )}
-            </TabsContent>
-          </Tabs>
-        </div>
-      </main>
-    </div >
+              </div>
+            )}
+          </TabsContent>
+        </main>
+      </Tabs>
+    </div>
   );
 };
 

@@ -1,14 +1,11 @@
-
 import { useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, HeartPulse, Wind, Thermometer } from "lucide-react";
-import { io } from "socket.io-client";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { io } from "socket.io-client";
+import { Card } from "@/components/ui/card";
+import AppHeader from "@/components/AppHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { API_BASE_URL } from '@/config';
+import { VitalKey, VITALS, bedLabel, flagTextClass, formatTime, isOutOfRange, vitalFlag } from "@/lib/vitals";
 
 interface Patient {
     patient_id: number;
@@ -35,7 +32,6 @@ const MultiPatientMonitor = () => {
     const [patients, setPatients] = useState<Patient[]>([]);
     const [patientVitals, setPatientVitals] = useState<Record<number, Vitals>>({});
     const { authFetch, user } = useAuth();
-    const navigate = useNavigate();
 
     useEffect(() => {
         // Fetch patients
@@ -62,13 +58,14 @@ const MultiPatientMonitor = () => {
             setPatientVitals((prev) => ({
                 ...prev,
                 [data.patient_id]: {
-                    hr: data.hr,
-                    pulse: data.pulse,
-                    spo2: data.spo2,
-                    abp: data.abp,
-                    pap: data.pap,
-                    etco2: data.etco2,
-                    awrr: data.awrr,
+                    // Camera clients send HR / SpO2 / ..., the API sends hr / spo2 / ...
+                    hr: data.hr ?? data.HR ?? null,
+                    pulse: data.pulse ?? data.Pulse ?? null,
+                    spo2: data.spo2 ?? data.SpO2 ?? null,
+                    abp: data.abp ?? data.ABP ?? null,
+                    pap: data.pap ?? data.PAP ?? null,
+                    etco2: data.etco2 ?? data.EtCO2 ?? null,
+                    awrr: data.awrr ?? data.awRR ?? null,
                     updated_at: new Date()
                 }
             }));
@@ -88,118 +85,69 @@ const MultiPatientMonitor = () => {
         };
     }, [user]);
 
-    const getUrgencyColor = (val: number | null, Type: 'HR' | 'SpO2') => {
-        if (val === null) return "text-muted-foreground";
-        if (Type === 'HR') {
-            if (val < 60 || val > 100) return "text-red-500 animate-pulse font-bold";
-            return "text-green-500";
-        }
-        if (Type === 'SpO2') {
-            if (val < 90) return "text-red-500 animate-pulse font-bold";
-            if (val < 95) return "text-yellow-500";
-            return "text-green-500";
-        }
-        return "text-foreground";
-    };
+    const tiles: { key: VitalKey; field: 'hr' | 'spo2' | 'abp' | 'awrr' }[] = [
+        { key: 'HR', field: 'hr' },
+        { key: 'SpO2', field: 'spo2' },
+        { key: 'ABP', field: 'abp' },
+        { key: 'awRR', field: 'awrr' },
+    ];
+
+    // Unit, then bed number: the order staff walk the ward.
+    const ordered = [...patients].sort((a, b) =>
+        (a.icu_name ?? '').localeCompare(b.icu_name ?? '') ||
+        bedLabel(a.bed_number).localeCompare(bedLabel(b.bed_number), undefined, { numeric: true })
+    );
 
     return (
-        <div className="min-h-screen bg-background p-6">
-            <div className="max-w-7xl mx-auto space-y-6">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-6">
-                        <div className="flex items-center gap-2 cursor-pointer transition-transform" onClick={() => navigate('/')}>
-                            <img src="/eye logo.png" alt="Logo" className="h-8 w-auto" />
-                            <span className="font-bold text-xl tracking-tight text-slate-800"><span className="text-[0.8em]">e</span>-Vilochan</span>
-                        </div>
-                        <div className="h-8 w-px bg-slate-200 mx-2 hidden md:block"></div>
-                        <div className="flex items-center gap-4">
-                            <Link to="/">
-                                <Button variant="ghost" size="icon" className="hover:bg-slate-100 rounded-xl">
-                                    <ArrowLeft className="w-5 h-5" />
-                                </Button>
-                            </Link>
-                            <div>
-                                <h1 className="text-2xl font-bold tracking-tight text-slate-900">Multi-Patient Monitor</h1>
-                                <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Clinical Command Center</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
-                        <span className="text-sm font-medium text-green-500">Live Feed Active</span>
-                    </div>
+        <div className="min-h-screen bg-background">
+            <AppHeader />
+            <main className="px-4 py-5 md:px-6">
+                <div className="mb-4">
+                    <h1 className="text-xl font-semibold">Monitor wall</h1>
+                    <p className="text-sm text-muted-foreground">Values appear as cameras send them. A dash means no live data.</p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {patients.map((patient) => {
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {ordered.map((patient) => {
                         const vitals = patientVitals[patient.patient_id];
-                        const lastUpdated = vitals ? new Date(vitals.updated_at).toLocaleTimeString() : "No Data";
+                        const alarm = vitals && tiles.some(({ key, field }) => isOutOfRange(vitalFlag(key, vitals[field])));
 
                         return (
-                            <Card key={patient.patient_id} className="bg-card/50 backdrop-blur border-white/10 shadow-lg hover:border-primary/50 transition-all duration-300">
-                                <CardHeader className="pb-2">
-                                    <div className="flex justify-between items-start">
-                                        <div>
-                                            <CardTitle className="text-lg font-bold">{patient.patient_name}</CardTitle>
-                                            <div className="text-xs text-muted-foreground mt-1">
-                                                ID: {patient.patient_id} • {patient.icu_name || 'ICU'} • Bed {patient.bed_number ? patient.bed_number.toString().replace(/Bed\s*/i, '') : 'N/A'}
+                            <Card key={patient.patient_id} className={alarm ? 'border-destructive' : ''}>
+                                <Link to={`/dashboard?patientId=${patient.patient_id}`} className="block rounded-lg p-3 hover:bg-muted/60">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <div className="truncate text-sm font-semibold">{patient.patient_name}</div>
+                                            <div className="text-xs text-muted-foreground">
+                                                Bed {bedLabel(patient.bed_number)} · {patient.icu_name || 'ICU'}
                                             </div>
                                         </div>
-                                        {vitals && (
-                                            <Activity className={`w-5 h-5 ${vitals.hr && (vitals.hr > 100 || vitals.hr < 60) ? 'text-red-500 animate-bounce' : 'text-primary'}`} />
-                                        )}
+                                        {alarm && <span className="shrink-0 rounded bg-destructive px-1.5 py-0.5 text-[11px] font-semibold text-destructive-foreground">Out of range</span>}
                                     </div>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="space-y-1">
-                                            <div className="text-xs text-muted-foreground flex items-center gap-1">
-                                                <HeartPulse className="w-3 h-3" /> HR (bpm)
+
+                                    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+                                        {tiles.map(({ key, field }) => (
+                                            <div key={key}>
+                                                <dt className="text-xs text-muted-foreground">{VITALS[key].name} <span className="text-[10px]">{VITALS[key].unit}</span></dt>
+                                                <dd className={`text-2xl font-semibold tabular-nums ${flagTextClass(vitalFlag(key, vitals?.[field]))}`}>
+                                                    {vitals?.[field] ?? '—'}
+                                                </dd>
                                             </div>
-                                            <div className={`text-2xl font-mono font-semibold ${getUrgencyColor(vitals?.hr ?? null, 'HR')}`}>
-                                                {vitals?.hr ?? '--'}
-                                            </div>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <div className="text-xs text-muted-foreground flex items-center gap-1">
-                                                <Wind className="w-3 h-3" /> SpO2 (%)
-                                            </div>
-                                            <div className={`text-2xl font-mono font-semibold ${getUrgencyColor(vitals?.spo2 ?? null, 'SpO2')}`}>
-                                                {vitals?.spo2 ?? '--'}
-                                            </div>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <div className="text-xs text-muted-foreground flex items-center gap-1">
-                                                <Activity className="w-3 h-3" /> BP (mmHg)
-                                            </div>
-                                            <div className="text-xl font-mono text-foreground">
-                                                {vitals?.abp ?? '--/--'}
-                                            </div>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <div className="text-xs text-muted-foreground flex items-center gap-1">
-                                                <Thermometer className="w-3 h-3" /> RR (/min)
-                                            </div>
-                                            <div className="text-xl font-mono text-foreground">
-                                                {vitals?.awrr ?? '--'}
-                                            </div>
-                                        </div>
+                                        ))}
+                                    </dl>
+
+                                    <div className="mt-2 border-t pt-2 text-xs text-muted-foreground">
+                                        {vitals ? `Updated ${formatTime(vitals.updated_at)}` : 'No live data'}
                                     </div>
-                                    <div className="mt-4 pt-3 border-t border-border/50 flex justify-between items-center">
-                                        <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Last Update</span>
-                                        <span className="text-[10px] font-mono text-primary">{lastUpdated}</span>
-                                    </div>
-                                </CardContent>
+                                </Link>
                             </Card>
                         );
                     })}
                     {patients.length === 0 && (
-                        <div className="col-span-full py-20 text-center text-muted-foreground">
-                            No patients found.
-                        </div>
+                        <p className="col-span-full py-20 text-center text-sm text-muted-foreground">No patients admitted.</p>
                     )}
                 </div>
-            </div>
+            </main>
         </div>
     );
 };

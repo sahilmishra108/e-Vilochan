@@ -55,17 +55,18 @@ const DeleteICUDialog = ({ icuId, icuName, onICUDeleted }: DeleteICUDialogProps)
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-200"
+                    className="h-9 w-9 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={`Delete ${icuName}`}
                     onClick={(e) => e.stopPropagation()}
                 >
                     <Trash2 className="h-4 w-4" />
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="bg-white/95 backdrop-blur-xl border-white/20 shadow-md">
+            <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogTitle>Delete {icuName}?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        This action cannot be undone. This will permanently delete <b>{icuName}</b> and all associated data, including bed assignments. Patients currently in this ICU will be unassigned.
+                        This permanently deletes the unit and its bed assignments. Any patients still in it will disappear from the census. This cannot be undone.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

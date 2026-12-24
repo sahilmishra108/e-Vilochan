@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
-import { Hospital, UserPlus, ShieldCheck, RefreshCw, User, Building2, Stethoscope } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import AuthShell from '@/components/AuthShell';
+import CaptchaField from '@/components/CaptchaField';
 import { API_BASE_URL } from '@/config';
 
 const Register = () => {
@@ -146,218 +146,92 @@ const Register = () => {
         }
     };
 
-    return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 p-2 md:p-4 py-8 md:py-12 relative overflow-hidden">
+    const field = (name: 'hospital_name' | 'address' | 'name' | 'email' | 'password' | 'confirmPassword', label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+        <div className="space-y-1.5">
+            <label htmlFor={name} className="text-sm font-medium">{label}</label>
+            <Input id={name} name={name} value={formData[name]} onChange={handleChange} required {...props} />
+        </div>
+    );
 
-            <Card className="w-full max-w-2xl relative bg-white border-slate-200/60 shadow-md">
-                <CardHeader className="space-y-3 pb-6">
-                    <div className="flex items-center justify-center mb-2">
-                        <div className="relative">
-                            <div className="relative bg-primary/5 p-4 rounded-lg border border-primary/20">
-                                <img src="/eye logo.png" alt="e-Vilochan" className="w-10 h-10" />
+    return (
+        <AuthShell wide title="Create account" description="Register a hospital, or join one as ward staff">
+            <Tabs value={registrationType} onValueChange={setRegistrationType}>
+                <TabsList className="mb-5 grid h-10 w-full grid-cols-2">
+                    <TabsTrigger value="hospital">New hospital</TabsTrigger>
+                    <TabsTrigger value="staff">Join as staff</TabsTrigger>
+                </TabsList>
+
+                <form onSubmit={handleSubmit} className="space-y-5">
+                    <TabsContent value="hospital" className="mt-0 space-y-3">
+                        <h2 className="text-sm font-semibold">Hospital</h2>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            {field('hospital_name', 'Hospital name', { required: registrationType === 'hospital' })}
+                            {field('address', 'Address', { required: registrationType === 'hospital' })}
+                        </div>
+                    </TabsContent>
+
+                    <TabsContent value="staff" className="mt-0 space-y-3">
+                        <h2 className="text-sm font-semibold">Workplace</h2>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="space-y-1.5">
+                                <label className="text-sm font-medium">Hospital</label>
+                                <Select onValueChange={(val) => handleValueChange('hospital_id', val)}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Choose your hospital" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {hospitals.map((h) => (
+                                            <SelectItem key={h.hospital_id} value={h.hospital_id.toString()}>
+                                                {h.hospital_name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
+                            {formData.hospital_id && (
+                                <div className="space-y-1.5">
+                                    <label className="text-sm font-medium">ICU <span className="font-normal text-muted-foreground">(optional)</span></label>
+                                    <Select onValueChange={(val) => handleValueChange('assigned_icu_id', val)}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Choose your ICU" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {icus.map((icu) => (
+                                                <SelectItem key={icu.icu_id} value={icu.icu_id.toString()}>
+                                                    {icu.icu_name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            )}
+                        </div>
+                    </TabsContent>
+
+                    <div className="space-y-3 border-t pt-4">
+                        <h2 className="text-sm font-semibold">{registrationType === 'hospital' ? 'Administrator' : 'Your details'}</h2>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            {field('name', 'Full name', { autoComplete: 'name' })}
+                            {field('email', 'Email', { type: 'email', autoComplete: 'email', placeholder: 'name@hospital.org' })}
+                            {field('password', 'Password', { type: 'password', autoComplete: 'new-password' })}
+                            {field('confirmPassword', 'Confirm password', { type: 'password', autoComplete: 'new-password' })}
                         </div>
                     </div>
-                    <div className="text-center space-y-1">
-                        <h2 className="text-sm font-bold text-primary tracking-[0.3em]"><span className="text-[11px]">e</span>-Vilochan</h2>
-                        <CardTitle className="text-3xl text-center font-bold tracking-tight text-slate-900">
-                            Create Account
-                        </CardTitle>
-                    </div>
-                    <CardDescription className="text-center text-slate-600 font-medium">
-                        Register as a new Hospital or join as Clinical Staff
-                    </CardDescription>
-                </CardHeader>
 
-                <Tabs value={registrationType} onValueChange={setRegistrationType} className="w-full">
-                    <div className="px-6">
-                        <TabsList className="grid w-full grid-cols-2 mb-6 h-12 bg-slate-100 p-1 rounded-xl">
-                            <TabsTrigger
-                                value="hospital"
-                                className="data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm font-bold rounded-lg transition-all"
-                            >
-                                <Building2 className="w-4 h-4 mr-2" />
-                                Hospital
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="staff"
-                                className="data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm font-bold rounded-lg transition-all"
-                            >
-                                <Stethoscope className="w-4 h-4 mr-2" />
-                                Staff
-                            </TabsTrigger>
-                        </TabsList>
+                    <div className="border-t pt-4">
+                        <CaptchaField challenge={captchaChallenge.q} value={captchaInput} onChange={setCaptchaInput} onRefresh={generateCaptcha} />
                     </div>
 
-                    <form onSubmit={handleSubmit}>
-                        <CardContent className="space-y-6">
-
-                            {/* Hospital Specific Fields */}
-                            <TabsContent value="hospital" className="space-y-5 data-[state=active]:block mt-0">
-                                <div className="bg-primary/50 p-5 rounded-lg border border-primary/20">
-                                    <h3 className="font-bold text-xs uppercase tracking-widest text-primary flex items-center mb-4">
-                                        <Hospital className="w-4 h-4 mr-2" /> Hospital Information
-                                    </h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Hospital Name</label>
-                                            <Input name="hospital_name" value={formData.hospital_name} onChange={handleChange} required={registrationType === 'hospital'} placeholder="Apollo Hospital" className="h-11 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm" />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Address</label>
-                                            <Input name="address" value={formData.address} onChange={handleChange} required={registrationType === 'hospital'} placeholder="City St, Building 4" className="h-11 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </TabsContent>
-
-                            {/* Staff Specific Fields */}
-                            <TabsContent value="staff" className="space-y-5 data-[state=active]:block mt-0">
-                                <div className="bg-primary/50 p-5 rounded-lg border border-primary/20">
-                                    <h3 className="font-bold text-xs uppercase tracking-widest text-primary flex items-center mb-4">
-                                        <Hospital className="w-4 h-4 mr-2" /> Select Workplace
-                                    </h3>
-                                    <div className="grid grid-cols-1 gap-4">
-                                        <div className="space-y-2">
-                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Select Hospital</label>
-                                            <Select onValueChange={(val) => handleValueChange('hospital_id', val)}>
-                                                <SelectTrigger className="h-11 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm">
-                                                    <SelectValue placeholder="Choose your hospital" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {hospitals.map((h) => (
-                                                        <SelectItem key={h.hospital_id} value={h.hospital_id.toString()}>
-                                                            {h.hospital_name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        {formData.hospital_id && (
-                                            <div className="space-y-2 transition-all animate-in fade-in slide-in-from-top-2">
-                                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Select ICU (Optional)</label>
-                                                <Select onValueChange={(val) => handleValueChange('assigned_icu_id', val)}>
-                                                    <SelectTrigger className="h-11 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm">
-                                                        <SelectValue placeholder="Choose your ICU" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {icus.map((icu) => (
-                                                            <SelectItem key={icu.icu_id} value={icu.icu_id.toString()}>
-                                                                {icu.icu_name}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </TabsContent>
-
-                            {/* Common User Details */}
-                            <div className="space-y-5 pt-2 border-t-2 border-slate-100">
-                                <h3 className="font-bold text-xs uppercase tracking-widest text-slate-600 flex items-center pt-2">
-                                    {registrationType === 'hospital' ? <UserPlus className="w-4 h-4 mr-2" /> : <User className="w-4 h-4 mr-2" />}
-                                    {registrationType === 'hospital' ? 'Admin Details' : 'Staff Details'}
-                                </h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Full Name</label>
-                                        <Input name="name" value={formData.name} onChange={handleChange} required placeholder="Dr. Smith" className="h-11 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Email Address</label>
-                                        <Input name="email" type="email" value={formData.email} onChange={handleChange} required placeholder="doctor@hospital.com" className="h-11 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Password</label>
-                                        <Input name="password" type="password" value={formData.password} onChange={handleChange} required className="h-11 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Confirm Password</label>
-                                        <Input name="confirmPassword" type="password" value={formData.confirmPassword} onChange={handleChange} required className="h-11 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm" />
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Captcha */}
-                            <div className="space-y-4 bg-slate-50 p-5 rounded-lg border border-slate-200/80 shadow-sm">
-                                <span className="text-xs font-bold text-slate-500 flex items-center gap-2 uppercase tracking-wider">
-                                    <ShieldCheck className="w-4 h-4 text-primary" />
-                                    Security Verification
-                                </span>
-                                <div className="flex items-center gap-3">
-                                    <div className="flex-1 bg-white h-14 rounded-xl flex items-center justify-center border-2 border-slate-200 overflow-hidden relative select-none shadow-sm">
-                                        <div className="absolute inset-0 flex items-center justify-center">
-                                            <span
-                                                className="text-2xl font-bold tracking-[0.3em] text-slate-700 italic"
-                                                style={{
-                                                    fontFamily: "'Courier New', Courier, monospace",
-                                                    textShadow: "1px 1px 2px rgba(0,0,0,0.1)",
-                                                    transform: "skewX(-15deg)"
-                                                }}
-                                            >
-                                                {captchaChallenge.q}
-                                            </span>
-                                        </div>
-                                        <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, #000 1px, transparent 1px)', backgroundSize: '4px 4px' }}></div>
-                                    </div>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon"
-                                        onClick={generateCaptcha}
-                                        className="h-14 w-14 border-2 border-slate-200 hover:border-primary hover:bg-primary/5 transition-all shadow-sm"
-                                        title="Refresh CAPTCHA"
-                                    >
-                                        <RefreshCw className="w-5 h-5 text-slate-600" />
-                                    </Button>
-                                </div>
-                                <div className="space-y-2">
-                                    <Input
-                                        type="text"
-                                        placeholder="Type the characters above"
-                                        value={captchaInput}
-                                        onChange={(e) => setCaptchaInput(e.target.value)}
-                                        className="text-center font-bold text-lg h-12 bg-white border-slate-200 focus:border-primary focus:ring-primary/20 shadow-sm"
-                                        required
-                                    />
-                                    <p className="text-xs text-slate-500 text-center font-medium">
-                                        Please enter the characters to confirm your registration
-                                    </p>
-                                </div>
-                            </div>
-
-                        </CardContent>
-                        <CardFooter className="flex flex-col space-y-5 pt-2">
-                            <Button
-                                type="submit"
-                                className="w-full h-12 bg-primary hover:bg-primary text-white font-bold text-base hover:shadow-sm transition-all"
-                                disabled={isLoading}
-                            >
-                                {isLoading ? (
-                                    <span className="flex items-center gap-2">
-                                        <RefreshCw className="w-4 h-4 animate-spin" />
-                                        Creating account...
-                                    </span>
-                                ) : (
-                                    <span className="flex items-center gap-2">
-                                        <UserPlus className="w-4 h-4" />
-                                        {registrationType === 'hospital' ? 'Register Hospital' : 'Register as Staff'}
-                                    </span>
-                                )}
-                            </Button>
-                            <p className="text-sm text-center text-slate-600 font-medium">
-                                Already have an account?{" "}
-                                <Link to="/login" className="text-primary hover:text-primary/80 font-bold hover:underline transition-colors">
-                                    Login
-                                </Link>
-                            </p>
-                        </CardFooter>
-                    </form>
-                </Tabs>
-            </Card>
-        </div>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                        {isLoading ? 'Creating account…' : registrationType === 'hospital' ? 'Register hospital' : 'Register as staff'}
+                    </Button>
+                    <p className="text-center text-sm text-muted-foreground">
+                        Already registered?{' '}
+                        <Link to="/login" className="font-medium text-primary hover:underline">Sign in</Link>
+                    </p>
+                </form>
+            </Tabs>
+        </AuthShell>
     );
 };
 

@@ -20,7 +20,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Zap, Plus, Building2, User, Activity } from "lucide-react";
 import { toast } from "sonner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -130,7 +129,7 @@ const QuickAdmitDialog = ({ trigger }: QuickAdmitDialogProps) => {
             if (!patientRes.ok) throw new Error("Failed to add patient");
             const patientResult = await patientRes.json();
 
-            toast.success("Patient admitted successfully!");
+            toast.success("Patient admitted");
             setOpen(false);
 
             // 3. Redirect to Monitoring
@@ -149,21 +148,15 @@ const QuickAdmitDialog = ({ trigger }: QuickAdmitDialogProps) => {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 {trigger ? trigger : (
-                    <Button className="bg-primary hover:bg-primary/90 text-white shadow-lg hover:shadow-sm transition-all duration-300 h-12 px-6 rounded-full font-bold text-lg group">
-                        <Zap className="w-5 h-5 mr-2 animate-pulse" />
-                        Quick Admit & Monitor
-                    </Button>
+                    <Button>Quick admit</Button>
                 )}
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px] max-h-[85vh] overflow-y-auto bg-white/95 backdrop-blur-xl border-white/20 shadow-md p-0 gap-0">
-                <div className="bg-primary/10 p-6 border-b border-primary/10">
+            <DialogContent className="max-h-[85vh] gap-0 overflow-y-auto p-0 sm:max-w-[600px]">
+                <div className="border-b p-6 pb-4">
                     <DialogHeader>
-                        <DialogTitle className="text-2xl font-bold flex items-center gap-2 text-primary">
-                            <Activity className="w-6 h-6" />
-                            Quick Admission
-                        </DialogTitle>
-                        <DialogDescription className="text-slate-600">
-                            Admit a patient and start vitals monitoring immediately.
+                        <DialogTitle>Quick admit</DialogTitle>
+                        <DialogDescription>
+                            Admit a patient, then open them in multi-view monitoring.
                         </DialogDescription>
                     </DialogHeader>
                 </div>
@@ -171,17 +164,15 @@ const QuickAdmitDialog = ({ trigger }: QuickAdmitDialogProps) => {
                 <form onSubmit={handleSubmit} className="p-6 space-y-6">
                     {/* Patient Details Section */}
                     <div className="space-y-4">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 uppercase tracking-wider">
-                            <User className="w-4 h-4 text-primary" /> Patient Details
-                        </div>
+                        <h3 className="text-sm font-semibold">Patient</h3>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2 col-span-2 md:col-span-1">
-                                <Label htmlFor="patient_name">Full Name</Label>
-                                <Input id="patient_name" name="patient_name" placeholder="John Doe" required value={patientData.patient_name} onChange={handlePatientChange} />
+                                <Label htmlFor="patient_name">Full name</Label>
+                                <Input id="patient_name" name="patient_name" placeholder="As on the hospital record" required value={patientData.patient_name} onChange={handlePatientChange} />
                             </div>
                             <div className="space-y-2 col-span-2 md:col-span-1">
                                 <Label htmlFor="diagnosis">Diagnosis</Label>
-                                <Input id="diagnosis" name="diagnosis" placeholder="e.g. Cardiac Arrest" required value={patientData.diagnosis} onChange={handlePatientChange} />
+                                <Input id="diagnosis" name="diagnosis" placeholder="e.g. Cardiac arrest" required value={patientData.diagnosis} onChange={handlePatientChange} />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="age">Age</Label>
@@ -201,14 +192,12 @@ const QuickAdmitDialog = ({ trigger }: QuickAdmitDialogProps) => {
                         </div>
                     </div>
 
-                    <div className="h-px bg-slate-100" />
+                    <div className="border-t" />
 
                     {/* ICU Section */}
                     <div className="space-y-4">
                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 uppercase tracking-wider">
-                                <Building2 className="w-4 h-4 text-primary" /> ICU Assignment
-                            </div>
+                            <h3 className="text-sm font-semibold">Unit</h3>
 
                             <RadioGroup
                                 value={icuMode}
@@ -217,18 +206,18 @@ const QuickAdmitDialog = ({ trigger }: QuickAdmitDialogProps) => {
                             >
                                 <div className="flex items-center space-x-2">
                                     <RadioGroupItem value="existing" id="existing" />
-                                    <Label htmlFor="existing" className="cursor-pointer">Select Existing</Label>
+                                    <Label htmlFor="existing" className="cursor-pointer">Existing</Label>
                                 </div>
                                 <div className="flex items-center space-x-2">
                                     <RadioGroupItem value="new" id="new" />
-                                    <Label htmlFor="new" className="cursor-pointer">Create New</Label>
+                                    <Label htmlFor="new" className="cursor-pointer">New unit</Label>
                                 </div>
                             </RadioGroup>
                         </div>
 
                         {icuMode === 'existing' ? (
-                            <div className="space-y-2 animate-fade-in">
-                                <Label>Select Targeted ICU</Label>
+                            <div className="space-y-2">
+                                <Label>ICU</Label>
                                 <Select value={selectedIcuId} onValueChange={setSelectedIcuId} required={icuMode === 'existing'}>
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select an ICU..." />
@@ -242,18 +231,18 @@ const QuickAdmitDialog = ({ trigger }: QuickAdmitDialogProps) => {
                                     </SelectContent>
                                 </Select>
                                 {icus.length === 0 && (
-                                    <p className="text-xs text-red-500">No ICUs available. Please create one.</p>
+                                    <p className="text-xs text-destructive">No ICUs available. Please create one.</p>
                                 )}
                             </div>
                         ) : (
-                            <div className="grid grid-cols-2 gap-4 animate-fade-in bg-slate-50 p-4 rounded-xl border border-slate-100">
+                            <div className="grid grid-cols-2 gap-4 rounded-md border bg-muted p-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="icu_name">New ICU Name</Label>
-                                    <Input id="icu_name" name="icu_name" placeholder="e.g. Neuro ICU" required={icuMode === 'new'} value={newIcuData.icu_name} onChange={handleNewIcuChange} className="bg-white" />
+                                    <Label htmlFor="icu_name">ICU name</Label>
+                                    <Input id="icu_name" name="icu_name" placeholder="e.g. Neuro ICU" required={icuMode === 'new'} value={newIcuData.icu_name} onChange={handleNewIcuChange} className="bg-card" />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="location">Location</Label>
-                                    <Input id="location" name="location" placeholder="Floor/Block" value={newIcuData.location} onChange={handleNewIcuChange} className="bg-white" />
+                                    <Input id="location" name="location" placeholder="Floor/Block" value={newIcuData.location} onChange={handleNewIcuChange} className="bg-card" />
                                 </div>
                             </div>
                         )}
@@ -262,7 +251,7 @@ const QuickAdmitDialog = ({ trigger }: QuickAdmitDialogProps) => {
 
 
                     <div className="space-y-4 pt-2">
-                        <div className={`flex items-start space-x-3 p-4 rounded-lg border ${parseInt(patientData.age || '0') < 18 ? 'bg-amber-50/50 border-amber-200' : 'bg-blue-50/50 border-blue-100'}`}>
+                        <div className={`flex items-start space-x-3 p-4 rounded-lg border ${parseInt(patientData.age) < 18 ? 'border-warning/40 bg-warning/10' : 'bg-muted'}`}>
                             <Checkbox
                                 id="consent"
                                 checked={consentGiven}
@@ -271,14 +260,14 @@ const QuickAdmitDialog = ({ trigger }: QuickAdmitDialogProps) => {
                             <div className="grid gap-1.5 leading-none">
                                 <Label
                                     htmlFor="consent"
-                                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer text-slate-700"
+                                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
                                 >
-                                    {parseInt(patientData.age || '0') < 18
+                                    {parseInt(patientData.age) < 18
                                         ? "I confirm that Parental/Guardian consent has been obtained."
                                         : "I confirm that explicit consent has been obtained."}
                                 </Label>
                                 <p className="text-xs text-muted-foreground">
-                                    {parseInt(patientData.age || '0') < 18
+                                    {parseInt(patientData.age) < 18
                                         ? "Since the patient is a minor (<18), I certify that a legal guardian has consented to data collection in compliance with DPDP & GDPR."
                                         : "I certify that the patient has consented to data collection and monitoring in compliance with DPDP & GDPR regulations."}
                                 </p>
@@ -288,8 +277,8 @@ const QuickAdmitDialog = ({ trigger }: QuickAdmitDialogProps) => {
 
                     <DialogFooter className="pt-4">
                         <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-                        <Button type="submit" disabled={loading || !consentGiven} className="bg-primary hover:bg-primary/90 text-lg px-8">
-                            {loading ? "Admitting..." : "Admit & Monitor"}
+                        <Button type="submit" disabled={loading || !consentGiven}>
+                            {loading ? "Admitting…" : "Admit and monitor"}
                         </Button>
                     </DialogFooter>
                 </form>

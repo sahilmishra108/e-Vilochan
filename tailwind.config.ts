@@ -13,7 +13,21 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+      },
+      // Flat, quiet surfaces: only overlays (menus, dialogs, sheets) get real depth.
+      boxShadow: {
+        md: "0 2px 6px rgb(15 23 42 / 0.06)",
+        lg: "0 6px 16px rgb(15 23 42 / 0.10)",
+        xl: "0 10px 24px rgb(15 23 42 / 0.12)",
+        "2xl": "0 16px 40px rgb(15 23 42 / 0.14)",
+      },
       colors: {
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -64,6 +78,9 @@ export default {
         },
       },
       borderRadius: {
+        "3xl": "calc(var(--radius) + 6px)",
+        "2xl": "calc(var(--radius) + 4px)",
+        xl: "calc(var(--radius) + 2px)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
@@ -92,5 +109,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [require("tailwindcss-animate"), require("@tailwindcss/typography")],
 } satisfies Config;

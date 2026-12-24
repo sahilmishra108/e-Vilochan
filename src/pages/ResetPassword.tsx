@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
-import { KeyRound, ArrowLeft } from 'lucide-react';
+import AuthShell from '@/components/AuthShell';
 import { API_BASE_URL } from '@/config';
 
 const ResetPassword = () => {
@@ -46,7 +45,7 @@ const ResetPassword = () => {
             } else {
                 toast({
                     variant: "destructive",
-                    title: "Reset Failed",
+                    title: "Reset failed",
                     description: data.error || "Something went wrong",
                 });
             }
@@ -62,54 +61,24 @@ const ResetPassword = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-            <Card className="w-full max-w-md">
-                <CardHeader className="space-y-1">
-                    <div className="flex items-center justify-center mb-4">
-                        <div className="bg-primary/10 p-3 rounded-full">
-                            <KeyRound className="w-8 h-8 text-primary" />
-                        </div>
-                    </div>
-                    <CardTitle className="text-2xl text-center font-bold">Reset Password</CardTitle>
-                    <CardDescription className="text-center">
-                        Enter your new password below.
-                    </CardDescription>
-                </CardHeader>
-                <form onSubmit={handleSubmit}>
-                    <CardContent className="space-y-4">
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium">New Password</label>
-                            <Input
-                                type="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium">Confirm New Password</label>
-                            <Input
-                                type="password"
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                required
-                            />
-                        </div>
-                    </CardContent>
-                    <CardFooter className="flex flex-col space-y-4">
-                        <Button type="submit" className="w-full" disabled={isLoading}>
-                            {isLoading ? "Resetting..." : "Reset Password"}
-                        </Button>
-                        <Link
-                            to="/login"
-                            className="text-sm text-primary hover:underline font-medium flex items-center gap-2 justify-center"
-                        >
-                            <ArrowLeft className="w-4 h-4" /> Back to Login
-                        </Link>
-                    </CardFooter>
-                </form>
-            </Card>
-        </div>
+        <AuthShell title="Set a new password" description="Enter it twice to confirm">
+            <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                    <label htmlFor="new-password" className="text-sm font-medium">New password</label>
+                    <Input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                </div>
+                <div className="space-y-1.5">
+                    <label htmlFor="confirm-password" className="text-sm font-medium">Confirm new password</label>
+                    <Input id="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+                </div>
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading ? 'Saving…' : 'Save new password'}
+                </Button>
+                <p className="text-center text-sm">
+                    <Link to="/login" className="font-medium text-primary hover:underline">Back to sign in</Link>
+                </p>
+            </form>
+        </AuthShell>
     );
 };
 
